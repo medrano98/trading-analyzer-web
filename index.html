@@ -51,7 +51,28 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <div class="item"><b>Soporte / resistencia</b><p>En este ejercicio son el mínimo y máximo de la ventana simulada, no niveles de mercado reales.</p></div>
 </div></aside>
 </div>
-<div class="notice"><b>Importante:</b> todos los precios y cálculos proceden de datos sintéticos creados en el navegador. Esta herramienta no se conecta a Pocket Option, no emite recomendaciones ni señales y no ejecuta operaciones. Las opciones binarias implican un riesgo elevado.</div>
+
+<section class="card" style="margin-top:14px">
+  <h2>Aprende patrones de velas</h2>
+  <p>Estos patrones describen formas que pueden aparecer en un gráfico. No predicen por sí solos qué hará el precio.</p>
+  <div class="guide">
+    <div class="item"><b>Doji</b><p>La apertura y el cierre quedan muy cerca. Muestra indecisión durante ese período.</p></div>
+    <div class="item"><b>Martillo</b><p>Cuerpo pequeño y sombra inferior larga. Su interpretación depende de dónde aparece y del contexto anterior.</p></div>
+    <div class="item"><b>Envolvente</b><p>Una vela cuyo cuerpo cubre el cuerpo de la vela anterior. Puede mostrar un cambio de fuerza, pero necesita contexto.</p></div>
+    <div class="item"><b>Sombras</b><p>La sombra superior e inferior muestran hasta dónde llegó el precio antes de cerrar el período.</p></div>
+  </div>
+  <div class="state">
+    <strong>Repaso rápido</strong>
+    <p id="quizQuestion">¿Qué suele representar un doji?</p>
+    <div class="tabs" style="margin-top:10px;flex-wrap:wrap">
+      <button type="button" onclick="answerQuiz('a')">Indecisión</button>
+      <button type="button" onclick="answerQuiz('b')">Certeza de subida</button>
+      <button type="button" onclick="answerQuiz('c')">Certeza de bajada</button>
+    </div>
+    <p id="quizFeedback" aria-live="polite" style="margin-top:8px">Elige una respuesta para comprobar lo aprendido.</p>
+  </div>
+</section>
+\n<div class="notice"><b>Importante:</b> todos los precios y cálculos proceden de datos sintéticos creados en el navegador. Esta herramienta no se conecta a Pocket Option, no emite recomendaciones ni señales y no ejecuta operaciones. Las opciones binarias implican un riesgo elevado.</div>
 </main><footer>Trading Analyzer Web · Laboratorio educativo · Sin datos de mercado reales</footer>
 <script>
 let symbol='EUR/USD',tf='1M',series=[];
@@ -65,5 +86,12 @@ $('rsi').textContent=rv.toFixed(1);$('rsiNote').textContent=rv>=70?'Impulso alto
 let direction=e20.at(-1)>e50.at(-1)?'Sesgo ascendente':'Sesgo descendente';$('trendTitle').textContent=direction+' · lectura didáctica';$('trendText').textContent='En esta serie sintética, la EMA 20 está '+(e20.at(-1)>e50.at(-1)?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';draw()}
 function draw(){let r=canvas.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;canvas.width=w*d;canvas.height=h*d;let c=canvas.getContext('2d');c.scale(d,d);c.fillStyle='#0a1423';c.fillRect(0,0,w,h);c.strokeStyle='#1a2b43';for(let i=1;i<6;i++){let y=i*h/6;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}for(let i=0;i<7;i++){let x=i*w/6;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}let lo=Math.min(...series.map(x=>x.low)),hi=Math.max(...series.map(x=>x.high)),pad=(hi-lo)*.08;lo-=pad;hi+=pad;let n=series.length,step=w/(n+1);series.forEach((v,i)=>{let x=(i+1)*step,y=z=>h-(z-lo)/(hi-lo)*h,up=v.close>=v.open,col=up?'#43c995':'#e77786';c.strokeStyle=col;c.fillStyle=col;c.beginPath();c.moveTo(x,y(v.high));c.lineTo(x,y(v.low));c.stroke();let top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));c.fillRect(x-2.2,top,4.4,Math.max(2,bottom-top))});c.fillStyle='#91a2bb';c.font='10px system-ui';c.fillText(tf+' · precios simulados',9,15)}
 document.querySelectorAll('.asset').forEach(b=>b.onclick=()=>{document.querySelectorAll('.asset').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');symbol=b.dataset.symbol;$('chartTitle').textContent='Gráfico de velas · '+symbol;update()});
-document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tf]').forEach(x=>x.classList.remove('active'));b.classList.add('active');tf=b.dataset.tf;update()});window.addEventListener('resize',draw);update();
+document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tf]').forEach(x=>x.classList.remove('active'));b.classList.add('active');tf=b.dataset.tf;update()});
+window.answerQuiz=function(choice){
+  const feedback=document.getElementById('quizFeedback');
+  feedback.textContent=choice==='a'
+    ? '¡Correcto! Un doji suele reflejar indecisión. No es una predicción.'
+    : 'No exactamente. La respuesta correcta es “Indecisión”. Un doji no garantiza una dirección.';
+};
+\nwindow.addEventListener('resize',draw);update();
 </script></body></html>
