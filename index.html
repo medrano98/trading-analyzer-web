@@ -16,6 +16,7 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 .guide{display:grid;gap:8px}.item{padding:10px;background:#0b1525;border:1px solid var(--line);border-radius:10px}.item b{font-size:12px}.item p{margin:3px 0 0;font-size:11px}.state{padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1525;margin-top:10px}.state strong{display:block;margin-bottom:3px}.state p{font-size:11px;margin:0}.notice{margin-top:14px;border:1px solid #67502b;background:#251e13;color:#e9ca8c;border-radius:11px;padding:12px;font-size:11px}footer{text-align:center;color:#74849c;font-size:10px;padding:20px}
 @media(max-width:820px){.assets{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:420px){.asset{padding:10px}.indicators{grid-template-columns:1fr 1fr}canvas{height:220px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header><div class="brand"><span class="logo">TA</span>Trading Analyzer <span style="color:#91a2bb">/ Lab</span></div><span class="pill">MODO EDUCATIVO</span></header>
@@ -54,6 +55,37 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <div class="item"><b>Soporte / resistencia</b><p>En este ejercicio son el mínimo y máximo de la ventana simulada, no niveles de mercado reales.</p></div>
 </div></aside>
 </div>
+
+
+<section class="card" style="margin-top:14px" id="accountPanel">
+ <div class="head"><h2>Cuenta y sincronización</h2><span class="pill" id="authStatus">No conectado</span></div>
+ <p>Regístrate o inicia sesión para guardar y consultar tu historial desde otros dispositivos.</p>
+ <div id="authForms">
+  <label for="authEmail" style="display:block;margin:8px 0 4px;color:#91a2bb">Correo electrónico</label>
+  <input id="authEmail" type="email" autocomplete="email" placeholder="tu@correo.com" style="width:100%;padding:11px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa">
+  <label for="authPassword" style="display:block;margin:8px 0 4px;color:#91a2bb">Contraseña</label>
+  <input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres" style="width:100%;padding:11px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa">
+  <div class="tabs" style="margin-top:10px"><button type="button" id="signUpBtn">Crear cuenta</button><button type="button" id="signInBtn">Iniciar sesión</button></div>
+ </div>
+ <div id="signedInBox" hidden><p id="signedInEmail"></p><div class="tabs"><button type="button" id="syncBtn">Sincronizar historial</button><button type="button" id="signOutBtn">Cerrar sesión</button></div></div>
+ <p id="authMessage" aria-live="polite" style="font-size:11px;margin-top:8px">Usa tu propio correo y una contraseña segura.</p>
+</section>
+
+<section class="card" style="margin-top:14px" id="historyPanel">
+  <div class="head">
+    <h2>Historial de análisis</h2>
+    <span class="pill" id="historyCount">0 guardados</span>
+  </div>
+  <p>Los análisis se guardan en tu cuenta cuando inicias sesión. Sin conexión, se conserva el historial local del navegador.</p>
+  <div id="historyList" class="guide">
+    <div class="item"><b>Aún no hay análisis guardados</b><p>Al cambiar de activo o temporalidad se guardará una nueva lectura.</p></div>
+  </div>
+  <div class="tabs" style="margin-top:10px">
+    <button type="button" id="clearHistory">Borrar historial</button>
+  </div>
+  <p id="historyMessage" aria-live="polite" style="font-size:11px;margin-top:8px">Inicia sesión para sincronizar el historial entre dispositivos.</p>
+</section>
+
 <section class="card" style="margin-top:14px">
 <h2>Aprende patrones de velas</h2>
 <p>Estos patrones describen formas que pueden aparecer en un gráfico. No predicen por sí solos qué hará el precio.</p>
@@ -65,7 +97,7 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 </div>
 <div class="state"><strong>Repaso rápido</strong><p>¿Qué suele representar un doji?</p><div class="tabs" style="margin-top:10px"><button type="button" id="quizA">Indecisión</button><button type="button" id="quizB">Certeza de subida</button><button type="button" id="quizC">Certeza de bajada</button></div><p id="quizFeedback" style="margin-top:8px">Elige una respuesta para comprobar lo aprendido.</p></div>
 </section>
-<div class="notice"><b>Importante:</b> todos los precios y cálculos proceden de datos sintéticos creados en el navegador. Esta herramienta no se conecta a Pocket Option, no emite recomendaciones ni señales y no ejecuta operaciones. Las opciones binarias implican un riesgo elevado.</div>
+<div class="notice"><b>Importante:</b> todos los precios y cálculos proceden de datos sintéticos creados en el navegador. El historial en la nube requiere iniciar sesión. La tabla usa políticas RLS para separar los datos de cada usuario. Esta herramienta no se conecta a Pocket Option, no emite recomendaciones ni señales y no ejecuta operaciones. Las opciones binarias implican un riesgo elevado.</div>
 </main>
 <footer>Trading Analyzer Web · Laboratorio educativo · Sin datos de mercado reales</footer>
 <script>
@@ -95,6 +127,98 @@ function draw(){
  series.forEach(function(v,i){var x=(i+1)*step,y=function(z){return h-(z-lo)/(hi-lo)*h},up=v.close>=v.open,col=up?'#43c995':'#e77786';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y(v.high));ctx.lineTo(x,y(v.low));ctx.stroke();var top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));ctx.fillRect(x-2,top,4,Math.max(2,bottom-top))});
  ctx.fillStyle='#91a2bb';ctx.font='10px system-ui';ctx.fillText(tf+' · precios simulados',9,15);
 }
+
+var HISTORY_KEY='tradingAnalyzerHistory_v1';
+var SUPABASE_URL='https://spssxqxlpckhuhiqsard.supabase.co';
+var SUPABASE_PUBLISHABLE_KEY='sb_publishable_RtLjJBUGiE9IDSDHby6Ahg_7BjuOYqr';
+var cloudClient=null, currentUser=null;
+try { if(window.supabase && window.supabase.createClient) cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY); } catch(e) { console.error(e); }
+function authMessage(message){el('authMessage').textContent=message;}
+function setSignedIn(user){
+ currentUser=user||null;
+ el('authStatus').textContent=user?'Conectado':'No conectado';
+ el('authForms').hidden=!!user;el('signedInBox').hidden=!user;
+ el('signedInEmail').textContent=user?'Sesión iniciada: '+user.email:'';
+ if(user){authMessage('Cuenta conectada. Los nuevos análisis se guardarán en la nube.');loadCloudHistory();}
+}
+async function signUp(){
+ if(!cloudClient){authMessage('No se pudo cargar el servicio de conexión. Revisa internet y recarga.');return;}
+ var email=el('authEmail').value.trim(),password=el('authPassword').value;
+ if(!email||password.length<8){authMessage('Escribe un correo válido y una contraseña de al menos 8 caracteres.');return;}
+ el('signUpBtn').disabled=true;
+ try{var result=await cloudClient.auth.signUp({email:email,password:password});if(result.error)throw result.error;
+ if(result.data.session){setSignedIn(result.data.user);authMessage('Cuenta creada e iniciada.');}
+ else authMessage('Cuenta creada. Revisa tu correo y confirma el registro; después inicia sesión.');
+ }catch(e){authMessage('No se pudo crear la cuenta: '+e.message);}finally{el('signUpBtn').disabled=false;}
+}
+async function signIn(){
+ if(!cloudClient){authMessage('No se pudo cargar el servicio de conexión. Revisa internet y recarga.');return;}
+ var email=el('authEmail').value.trim(),password=el('authPassword').value;
+ if(!email||!password){authMessage('Escribe tu correo y contraseña.');return;}
+ el('signInBtn').disabled=true;
+ try{var result=await cloudClient.auth.signInWithPassword({email:email,password:password});if(result.error)throw result.error;setSignedIn(result.data.user);}
+ catch(e){authMessage('No se pudo iniciar sesión: '+e.message);}finally{el('signInBtn').disabled=false;}
+}
+async function signOut(){if(!cloudClient)return;var r=await cloudClient.auth.signOut();if(r.error)authMessage('Error al cerrar sesión: '+r.error.message);else{setSignedIn(null);authMessage('Sesión cerrada.');}}
+async function saveCloudSnapshot(data){
+ if(!cloudClient||!currentUser)return;
+ var row={user_id:currentUser.id,symbol:data.symbol,timeframe:data.tf,trend:data.trend,rsi:data.rsi,ema20:data.ema20,ema50:data.ema50,macd:data.macd};
+ var result=await cloudClient.from('analysis_history').insert(row);
+ if(result.error)authMessage('No se pudo guardar en la nube: '+result.error.message);
+ else authMessage('Análisis guardado en tu cuenta.');
+}
+async function loadCloudHistory(){
+ if(!cloudClient||!currentUser)return;
+ authMessage('Cargando historial sincronizado…');
+ var result=await cloudClient.from('analysis_history').select('symbol,timeframe,trend,rsi,ema20,ema50,macd,created_at').order('created_at',{ascending:false}).limit(50);
+ if(result.error){authMessage('No se pudo cargar el historial. Verifica que hayas creado la tabla y sus políticas RLS.');return;}
+ var list=el('historyList');list.innerHTML='';el('historyCount').textContent=result.data.length+' en la nube';
+ if(!result.data.length){list.innerHTML='<div class="item"><b>Aún no hay análisis en la nube</b><p>Se guardarán cuando cambies de activo o temporalidad.</p></div>';}
+ result.data.forEach(function(item){var row=document.createElement('div');row.className='item';var title=document.createElement('b');title.textContent=item.symbol+' · '+item.timeframe+' · '+item.trend;var detail=document.createElement('p');detail.textContent=new Date(item.created_at).toLocaleString()+' | RSI '+item.rsi+' | EMA20 '+item.ema20+' | EMA50 '+item.ema50+' | MACD '+item.macd;row.appendChild(title);row.appendChild(detail);list.appendChild(row);});
+ authMessage('Historial sincronizado: '+result.data.length+' registros.');
+}
+async function initAuth(){
+ if(!cloudClient){authMessage('No se pudo cargar Supabase. Revisa tu conexión a internet.');return;}
+ var result=await cloudClient.auth.getSession();if(result.data.session)setSignedIn(result.data.session.user);
+ cloudClient.auth.onAuthStateChange(function(event,session){setSignedIn(session?session.user:null);});
+}
+
+function readHistory(){
+ try { var value=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); return Array.isArray(value)?value:[]; }
+ catch(e){ return []; }
+}
+function renderHistory(){
+ var list=el('historyList'),items=readHistory();
+ if(!list)return;
+ el('historyCount').textContent=items.length+' guardados';
+ if(!items.length){
+  list.innerHTML='<div class="item"><b>Aún no hay análisis guardados</b><p>Al cambiar de activo o temporalidad se guardará una nueva lectura.</p></div>';
+  return;
+ }
+ list.innerHTML='';
+ items.slice().reverse().forEach(function(item){
+  var row=document.createElement('div');row.className='item';
+  var title=document.createElement('b');
+  title.textContent=item.symbol+' · '+item.tf+' · '+item.trend;
+  var detail=document.createElement('p');
+  detail.textContent=item.date+' | RSI '+item.rsi+' | EMA20 '+item.ema20+' | EMA50 '+item.ema50+' | MACD '+item.macd;
+  row.appendChild(title);row.appendChild(detail);list.appendChild(row);
+ });
+}
+function saveSnapshot(data){
+ try{
+  var items=readHistory();
+  items.push(data);
+  if(items.length>50)items=items.slice(items.length-50);
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(items));
+  renderHistory();
+  if(currentUser)saveCloudSnapshot(data);
+  el('historyMessage').textContent='Análisis guardado automáticamente en este dispositivo.';
+ }catch(e){
+  el('historyMessage').textContent='El navegador no permitió guardar el historial. Revisa el almacenamiento del sitio.';
+ }
+}
+
 function update(){
  try{
   makeSeries();var closes=series.map(function(v){return v.close}),e20=ema(closes,20),e50=ema(closes,50),e12=ema(closes,12),e26=ema(closes,26),macd=e12.map(function(v,i){return v-e26[i]}),signal=ema(macd,9),rsi=calcRsi(closes,14),tail=series.slice(-30),support=Infinity,resistance=-Infinity;
@@ -105,6 +229,11 @@ function update(){
   el('support').textContent=fmt(support);el('resistance').textContent=fmt(resistance);
   var rising=e20[e20.length-1]>e50[e50.length-1];el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
   el('trendText').textContent='En esta serie sintética, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
+  saveSnapshot({
+   symbol:symbol,tf:tf,trend:rising?'Sesgo ascendente':'Sesgo descendente',
+   rsi:rsi.toFixed(1),ema20:fmt(e20[e20.length-1]),ema50:fmt(e50[e50.length-1]),
+   macd:macd[macd.length-1].toFixed(6),date:new Date().toLocaleString()
+  });
   draw();
  }catch(error){el('trendTitle').textContent='Error de cálculo';el('trendText').textContent='No se pudo calcular la muestra. Recarga la página e inténtalo de nuevo.';if(window.console)console.error(error)}
 }
@@ -113,6 +242,18 @@ document.querySelectorAll('[data-tf]').forEach(function(button){button.addEventL
 el('quizA').addEventListener('click',function(){el('quizFeedback').textContent='¡Correcto! Un doji suele reflejar indecisión. No es una predicción.'});
 function wrong(){el('quizFeedback').textContent='No exactamente. La respuesta correcta es “Indecisión”. Un doji no garantiza una dirección.'}
 el('quizB').addEventListener('click',wrong);el('quizC').addEventListener('click',wrong);
+el('signUpBtn').addEventListener('click',signUp);
+el('signInBtn').addEventListener('click',signIn);
+el('signOutBtn').addEventListener('click',signOut);
+el('syncBtn').addEventListener('click',loadCloudHistory);
+el('clearHistory').addEventListener('click',function(){
+ if(window.confirm('¿Borrar todos los análisis guardados en este navegador?')){
+  try{localStorage.removeItem(HISTORY_KEY);renderHistory();el('historyMessage').textContent='Historial borrado de este navegador.';}
+  catch(e){el('historyMessage').textContent='No se pudo borrar el historial.';}
+ }
+});
+renderHistory();
+initAuth();
 window.addEventListener('resize',draw);
 update();
 })();
