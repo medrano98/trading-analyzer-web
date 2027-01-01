@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trading Analyzer · Laboratorio educativo</title>
+<title>Trading Analyzer · Laboratorio educativo · Selector OTC</title>
 <style>
 :root{color-scheme:dark;--bg:#080e19;--line:#21324b;--text:#eaf0fa;--muted:#91a2bb;--cyan:#4bd0df;--green:#43c995;--red:#e77786;--gold:#e6b75e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#142844 0,transparent 40%),var(--bg);color:var(--text);font:14px/1.5 system-ui,Arial,sans-serif}
@@ -24,13 +24,18 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <div class="eyebrow">MERCADOS · LABORATORIO DE ANÁLISIS</div>
 <h1>Aprende a leer el mercado.</h1>
 <p>Elige un activo y una temporalidad para explorar indicadores calculados sobre una serie de precios generada para practicar. No son cotizaciones reales ni señales de operación.</p>
-<div class="section"><h2>Mercados de práctica</h2><span>Selecciona un activo</span></div>
-<div class="assets">
-<button class="asset selected" data-symbol="EUR/USD"><small>DIVISAS</small><strong>EUR/USD</strong><em>Serie de práctica</em></button>
-<button class="asset" data-symbol="GBP/USD"><small>DIVISAS</small><strong>GBP/USD</strong><em>Serie de práctica</em></button>
-<button class="asset" data-symbol="USD/JPY"><small>DIVISAS</small><strong>USD/JPY</strong><em>Serie de práctica</em></button>
-<button class="asset" data-symbol="AUD/USD"><small>DIVISAS</small><strong>AUD/USD</strong><em>Serie de práctica</em></button>
-<button class="asset" data-symbol="XAU/USD · Oro"><small>METALES</small><strong>XAU/USD · Oro</strong><em>Serie de práctica</em></button>
+<div class="section"><h2>Activos de Pocket Option · OTC</h2><span>Selecciona un par</span></div>
+<div class="card" style="padding:12px;margin-bottom:12px">
+ <label for="assetSelect" style="display:block;color:#91a2bb;margin-bottom:6px">Par disponible</label>
+ <select id="assetSelect" style="width:100%;padding:12px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa;font:inherit">
+  <option>AUD/USD OTC</option><option>AUD/CHF OTC</option><option>AUD/NZD OTC</option><option>CHF/NOK OTC</option><option>EUR/GBP OTC</option><option>EUR/TRY OTC</option><option>EUR/USD OTC</option><option>GBP/USD OTC</option><option>LBP/USD OTC</option><option>NGN/USD OTC</option><option>NZD/JPY OTC</option>
+  <option>USD/JPY</option><option>XAU/USD · Oro</option>
+ </select>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <input id="customAsset" type="text" placeholder="Agregar otro par (ej. CAD/JPY OTC)" aria-label="Agregar otro par" style="flex:1;min-width:190px;padding:11px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa;font:inherit">
+  <button type="button" id="addAssetBtn" style="padding:10px 14px;border-radius:9px;border:1px solid #32899a;background:#123a48;color:#a0eff7;font:inherit">Agregar par</button>
+ </div>
+ <p id="assetMessage" aria-live="polite" style="font-size:11px;margin:8px 0 0">Los pares OTC se muestran para practicar; no son cotizaciones de Pocket Option.</p>
 </div>
 <div class="layout">
 <section class="card">
@@ -103,7 +108,7 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <script>
 (function(){
 'use strict';
-var symbol='EUR/USD',tf='1M',series=[];
+var symbol='AUD/USD OTC',tf='1M',series=[];
 function el(id){return document.getElementById(id)}
 function seededRandomFactory(seed){var state=seed%2147483647;if(state<=0)state+=2147483646;return function(){state=state*16807%2147483647;return (state-1)/2147483646}}
 function makeSeries(){
@@ -237,7 +242,15 @@ function update(){
   draw();
  }catch(error){el('trendTitle').textContent='Error de cálculo';el('trendText').textContent='No se pudo calcular la muestra. Recarga la página e inténtalo de nuevo.';if(window.console)console.error(error)}
 }
-document.querySelectorAll('.asset').forEach(function(button){button.addEventListener('click',function(){document.querySelectorAll('.asset').forEach(function(b){b.classList.remove('selected')});button.classList.add('selected');symbol=button.getAttribute('data-symbol');el('chartTitle').textContent='Gráfico de velas · '+symbol;update()})});
+function chooseAsset(value){symbol=value;el('chartTitle').textContent='Gráfico de velas · '+symbol;el('assetMessage').textContent='Activo seleccionado: '+symbol+'. Los valores del gráfico siguen siendo sintéticos, no datos en vivo.';update()}
+el('assetSelect').addEventListener('change',function(){chooseAsset(this.value)});
+el('addAssetBtn').addEventListener('click',function(){
+ var value=el('customAsset').value.trim().toUpperCase().replace(/\s+/g,' ');
+ if(!/^[A-Z]{3}\/[A-Z]{3}( OTC)?$/.test(value)){el('assetMessage').textContent='Escribe el par con formato AAA/BBB o AAA/BBB OTC.';return;}
+ var select=el('assetSelect'),exists=Array.from(select.options).some(function(o){return o.value===value;});
+ if(!exists){var option=document.createElement('option');option.value=value;option.textContent=value;select.add(option);}
+ select.value=value;el('customAsset').value='';chooseAsset(value);
+});
 document.querySelectorAll('[data-tf]').forEach(function(button){button.addEventListener('click',function(){document.querySelectorAll('[data-tf]').forEach(function(b){b.classList.remove('active')});button.classList.add('active');tf=button.getAttribute('data-tf');update()})});
 el('quizA').addEventListener('click',function(){el('quizFeedback').textContent='¡Correcto! Un doji suele reflejar indecisión. No es una predicción.'});
 function wrong(){el('quizFeedback').textContent='No exactamente. La respuesta correcta es “Indecisión”. Un doji no garantiza una dirección.'}
