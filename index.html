@@ -52,6 +52,15 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <div class="metric"><small>Resistencia estimada</small><b id="resistance">—</b><span>Máximo de la ventana</span></div>
 </div>
 <div class="state"><strong id="trendTitle">Lectura de tendencia</strong><p id="trendText">Preparando la serie de práctica…</p></div>
+<div class="section"><h2>Panel de análisis educativo</h2><span>Resumen automático</span></div>
+<div class="state"><strong id="analysisTitle">Lectura conjunta</strong><p id="analysisText">Esperando los cálculos de los indicadores…</p></div>
+<div class="indicators">
+ <div class="metric"><small>Patrón de vela reciente</small><b id="patternName">—</b><span id="patternNote">Observación de la última vela</span></div>
+ <div class="metric"><small>Impulso RSI</small><b id="momentumName">—</b><span id="momentumNote">Lectura del RSI 14</span></div>
+ <div class="metric"><small>Relación EMA 20 / 50</small><b id="emaState">—</b><span>Comparación de medias</span></div>
+ <div class="metric"><small>MACD frente a señal</small><b id="macdState">—</b><span>Impulso de la muestra</span></div>
+</div>
+<p style="font-size:11px;margin:9px 0 0">Este resumen describe únicamente la serie sintética de práctica. No identifica oportunidades reales ni recomienda comprar o vender.</p>
 </section>
 <aside class="card"><h2>¿Qué significa cada indicador?</h2><div class="guide">
 <div class="item"><b>RSI (14)</b><p>Oscilador entre 0 y 100. Cerca de 70 o 30 puede indicar impulso elevado o débil; no anticipa por sí solo un giro.</p></div>
@@ -234,6 +243,26 @@ function update(){
   el('support').textContent=fmt(support);el('resistance').textContent=fmt(resistance);
   var rising=e20[e20.length-1]>e50[e50.length-1];el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
   el('trendText').textContent='En esta serie sintética, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
+  var last=series[series.length-1],prev=series[series.length-2];
+  var body=Math.abs(last.close-last.open),range=Math.max(last.high-last.low,0.000000001);
+  var upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
+  var pattern='Vela común',patternNote='No destaca un patrón simple en la última vela.';
+  if(body/range<0.10){pattern='Doji';patternNote='Apertura y cierre muy próximos: puede reflejar indecisión.';}
+  else if(lower>body*2 && upper<body*0.8){pattern='Martillo posible';patternNote='Sombra inferior larga y cuerpo pequeño; necesita contexto previo.';}
+  else if(prev.close<prev.open && last.close>last.open && last.open<=prev.close && last.close>=prev.open){pattern='Envolvente alcista';patternNote='El cuerpo actual cubre el anterior; no confirma un giro por sí solo.';}
+  else if(prev.close>prev.open && last.close<last.open && last.open>=prev.close && last.close<=prev.open){pattern='Envolvente bajista';patternNote='El cuerpo actual cubre el anterior; no confirma una caída.';}
+  el('patternName').textContent=pattern;el('patternNote').textContent=patternNote;
+  var momentum=rsi>=70?'Elevado':(rsi<=30?'Débil':'Intermedio');
+  el('momentumName').textContent=momentum;el('momentumNote').textContent='RSI '+rsi.toFixed(1)+'; no anticipa por sí solo un giro.';
+  el('emaState').textContent=rising?'EMA 20 arriba':'EMA 20 abajo';
+  var macdUp=macd[macd.length-1]>signal[signal.length-1];
+  el('macdState').textContent=macdUp?'MACD sobre señal':'MACD bajo señal';
+  var agreement=(rising===macdUp);
+  var summary='Las medias muestran sesgo '+(rising?'ascendente':'descendente')+' y el MACD está '+(macdUp?'por encima':'por debajo')+' de su señal. ';
+  summary+='El RSI está en zona '+momentum.toLowerCase()+'. '+(agreement?'Dos lecturas de impulso coinciden en esta muestra.':'Las lecturas de medias y MACD no coinciden plenamente. ');
+  summary+='Observa también el patrón '+pattern.toLowerCase()+'. Esto describe datos simulados y no predice el próximo movimiento.';
+  el('analysisTitle').textContent=agreement?'Lecturas parcialmente alineadas':'Lecturas mixtas';
+  el('analysisText').textContent=summary;
   saveSnapshot({
    symbol:symbol,tf:tf,trend:rising?'Sesgo ascendente':'Sesgo descendente',
    rsi:rsi.toFixed(1),ema20:fmt(e20[e20.length-1]),ema50:fmt(e50[e50.length-1]),
