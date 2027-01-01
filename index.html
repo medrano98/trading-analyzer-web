@@ -44,6 +44,11 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <div class="head"><h2 id="chartTitle">Gráfico de velas · EUR/USD OTC</h2><div class="tabs"><button class="active" data-tf="1M">1M</button><button data-tf="5M">5M</button><button type="button" id="refreshBtn">Actualizar</button></div></div>
 <canvas id="chart" aria-label="Gráfico de velas generado para práctica"></canvas>
 <div class="legend"><span><i class="dot" style="background:#43c995"></i>Alcista</span><span><i class="dot" style="background:#e77786"></i>Bajista</span><span id="dataSourceLegend">Datos OTCFeed · Pocket Option</span></div>
+<div class="quote-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0;padding:12px;border:1px solid #29415b;border-radius:12px;background:#0c1728">
+ <div class="metric"><small>Último precio OTCFeed</small><b id="lastPrice">—</b><span id="lastCandleState">Esperando vela</span></div>
+ <div class="metric"><small>Hora de última vela</small><b id="lastCandleTime" style="font-size:14px">—</b><span id="lastCandleComplete">—</span></div>
+ <div class="metric"><small>Precio en Pocket Option</small><input id="brokerPrice" inputmode="decimal" type="text" placeholder="Escribe el precio visible" aria-label="Precio visible en Pocket Option" style="box-sizing:border-box;width:100%;padding:9px;border:1px solid #29415b;border-radius:8px;background:#101d30;color:#eaf0fa;font:inherit"><span id="priceDifference">Introduce el precio del bróker para comparar</span></div>
+</div>
 <div class="section"><h2>Indicadores calculados</h2><span id="dataStatus">Esperando datos OTC…</span></div>
 <div class="indicators">
 <div class="metric"><small>RSI · período 14</small><b id="rsi">—</b><span id="rsiNote">Fuerza relativa</span></div>
@@ -163,12 +168,28 @@ async function makeSeries(){
  series=chosen.map(function(c){
   return {time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),complete:c.complete!==false};
  }).sort(function(a,b){return a.time-b.time;});
+ var latest=series[series.length-1];
+ el('lastPrice').textContent=fmt(latest.close);
+ el('lastCandleTime').textContent=new Date(latest.time*1000).toLocaleString();
+ el('lastCandleComplete').textContent=latest.complete?'Vela cerrada':'Vela en formación';
+ el('lastCandleState').textContent='Último cierre recibido';
+ updatePriceComparison();
  el('dataStatus').textContent='OTCFeed · '+series.length+' velas · '+(completed.length>=50?'velas cerradas':'incluye vela en formación');
  el('assetMessage').textContent='Datos recibidos de Pocket Option mediante OTCFeed para '+symbol+'. Verifica precios y horarios contra tu app.';
 }
 function ema(values,period){var k=2/(period+1),out=[],v=values[0];for(var i=0;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
 function calcRsi(values,n){var gains=0,losses=0;for(var i=values.length-n;i<values.length;i++){var diff=values[i]-values[i-1];if(diff>0)gains+=diff;else losses-=diff}if(losses===0)return gains===0?50:100;return 100-100/(1+gains/losses)}
 function fmt(v){return Number(v).toFixed(symbol.indexOf('JPY')>=0?3:(symbol.indexOf('XAU')>=0?2:5))}
+function updatePriceComparison(){
+ var input=el('brokerPrice'),out=el('priceDifference');
+ if(!input||!out||!series.length)return;
+ var typed=String(input.value||'').trim().replace(',','.');
+ if(!typed){out.textContent='Introduce el precio del bróker para comparar';return;}
+ var broker=Number(typed),feed=series[series.length-1].close;
+ if(!Number.isFinite(broker)||broker<=0){out.textContent='Escribe un precio válido';return;}
+ var diff=feed-broker;
+ out.textContent='Diferencia OTCFeed − bróker: '+(diff>=0?'+':'')+diff.toFixed(6);
+}
 function draw(){
  var canvas=el('chart');if(!canvas||!series.length)return;
  var rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1,w=Math.max(280,rect.width),h=canvas.clientHeight||230;
@@ -326,11 +347,12 @@ async function update(){
    macd:macd[macd.length-1].toFixed(6),date:new Date().toLocaleString()
   });
   draw();
- }catch(error){series=[];draw();el('dataStatus').textContent='Sin datos';el('trendTitle').textContent='No se pudo obtener el análisis';el('trendText').textContent=error.message||'No se pudieron cargar velas de OTCFeed.';el('assetMessage').textContent=error.message||'Error al consultar OTCFeed.';['rsi','ema20','ema50','macd','support','resistance','visualEma','visualMacd','visualCandle','visualAgreement','visualRsi','analysisTitle','analysisText','patternName','momentumName','emaState','macdState'].forEach(function(id){if(el(id))el(id).textContent='—'});el('trafficLight').setAttribute('data-state','yellow');el('trafficTitle').textContent='Sin datos';el('trafficNote').textContent='No se generará una lectura simulada como sustituto.';if(window.console)console.error(error)}
+ }catch(error){series=[];draw();['lastPrice','lastCandleTime','lastCandleComplete'].forEach(function(id){if(el(id))el(id).textContent='—'});el('lastCandleState').textContent='Sin cotización';el('priceDifference').textContent='No hay datos para comparar';el('dataStatus').textContent='Sin datos';el('trendTitle').textContent='No se pudo obtener el análisis';el('trendText').textContent=error.message||'No se pudieron cargar velas de OTCFeed.';el('assetMessage').textContent=error.message||'Error al consultar OTCFeed.';['rsi','ema20','ema50','macd','support','resistance','visualEma','visualMacd','visualCandle','visualAgreement','visualRsi','analysisTitle','analysisText','patternName','momentumName','emaState','macdState'].forEach(function(id){if(el(id))el(id).textContent='—'});el('trafficLight').setAttribute('data-state','yellow');el('trafficTitle').textContent='Sin datos';el('trafficNote').textContent='No se generará una lectura simulada como sustituto.';if(window.console)console.error(error)}
 }
 function chooseAsset(value){symbol=value;el('chartTitle').textContent='Gráfico de velas · '+symbol;el('assetMessage').textContent='Activo seleccionado: '+symbol+'. Consultando datos OTCFeed de Pocket Option.';update()}
 el('assetSelect').addEventListener('change',function(){chooseAsset(this.value)});
 el('refreshBtn').addEventListener('click',function(){update()});
+el('brokerPrice').addEventListener('input',updatePriceComparison);
 el('addAssetBtn').addEventListener('click',function(){
  var value=el('customAsset').value.trim().toUpperCase().replace(/\s+/g,' ');
  if(!/^[A-Z]{3}\/[A-Z]{3}( OTC)?$/.test(value)){el('assetMessage').textContent='Escribe el par con formato AAA/BBB o AAA/BBB OTC.';return;}
