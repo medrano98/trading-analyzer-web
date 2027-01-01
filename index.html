@@ -25,26 +25,26 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <main>
 <div class="eyebrow">MERCADOS · LABORATORIO DE ANÁLISIS</div>
 <h1>Aprende a leer el mercado.</h1>
-<p>Elige un activo y una temporalidad para explorar indicadores calculados sobre una serie de precios generada para practicar. No son cotizaciones reales ni señales de operación.</p>
+<p>Consulta velas OTC de Pocket Option mediante OTCFeed y estudia sus indicadores. Los datos pueden tener retraso y no son señales de operación.</p>
 <div class="section"><h2>Activos de Pocket Option · OTC</h2><span>Selecciona un par</span></div>
 <div class="card" style="padding:12px;margin-bottom:12px">
  <label for="assetSelect" style="display:block;color:#91a2bb;margin-bottom:6px">Par disponible</label>
  <select id="assetSelect" style="width:100%;padding:12px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa;font:inherit">
-  <option>AUD/USD OTC</option><option>AUD/CHF OTC</option><option>AUD/NZD OTC</option><option>CHF/NOK OTC</option><option>EUR/GBP OTC</option><option>EUR/TRY OTC</option><option>EUR/USD OTC</option><option>GBP/USD OTC</option><option>LBP/USD OTC</option><option>NGN/USD OTC</option><option>NZD/JPY OTC</option>
+  <option selected>AUD/USD OTC</option><option>AUD/CHF OTC</option><option>AUD/NZD OTC</option><option>CHF/NOK OTC</option><option>EUR/GBP OTC</option><option>EUR/TRY OTC</option><option>EUR/USD OTC</option><option>GBP/USD OTC</option><option>LBP/USD OTC</option><option>NGN/USD OTC</option><option>NZD/JPY OTC</option>
   <option>USD/JPY</option><option>XAU/USD · Oro</option>
  </select>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <input id="customAsset" type="text" placeholder="Agregar otro par (ej. CAD/JPY OTC)" aria-label="Agregar otro par" style="flex:1;min-width:190px;padding:11px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa;font:inherit">
   <button type="button" id="addAssetBtn" style="padding:10px 14px;border-radius:9px;border:1px solid #32899a;background:#123a48;color:#a0eff7;font:inherit">Agregar par</button>
  </div>
- <p id="assetMessage" aria-live="polite" style="font-size:11px;margin:8px 0 0">Los pares OTC se muestran para practicar; no son cotizaciones de Pocket Option.</p>
+ <p id="assetMessage" aria-live="polite" style="font-size:11px;margin:8px 0 0">Los pares OTC se consultan en OTCFeed con el proveedor Pocket Option. Los activos no OTC no están disponibles en esta conexión.</p>
 </div>
 <div class="layout">
 <section class="card">
-<div class="head"><h2 id="chartTitle">Gráfico de velas · EUR/USD</h2><div class="tabs"><button class="active" data-tf="1M">1M</button><button data-tf="5M">5M</button></div></div>
+<div class="head"><h2 id="chartTitle">Gráfico de velas · EUR/USD OTC</h2><div class="tabs"><button class="active" data-tf="1M">1M</button><button data-tf="5M">5M</button><button type="button" id="refreshBtn">Actualizar</button></div></div>
 <canvas id="chart" aria-label="Gráfico de velas generado para práctica"></canvas>
-<div class="legend"><span><i class="dot" style="background:#43c995"></i>Alcista</span><span><i class="dot" style="background:#e77786"></i>Bajista</span><span>Serie sintética</span></div>
-<div class="section"><h2>Indicadores calculados</h2><span>Sobre datos simulados</span></div>
+<div class="legend"><span><i class="dot" style="background:#43c995"></i>Alcista</span><span><i class="dot" style="background:#e77786"></i>Bajista</span><span id="dataSourceLegend">Datos OTCFeed · Pocket Option</span></div>
+<div class="section"><h2>Indicadores calculados</h2><span id="dataStatus">Esperando datos OTC…</span></div>
 <div class="indicators">
 <div class="metric"><small>RSI · período 14</small><b id="rsi">—</b><span id="rsiNote">Fuerza relativa</span></div>
 <div class="metric"><small>EMA · 20 períodos</small><b id="ema20">—</b><span>Media exponencial</span></div>
@@ -73,20 +73,20 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
  <div class="metric"><small>Relación EMA 20 / 50</small><b id="emaState">—</b><span>Comparación de medias</span></div>
  <div class="metric"><small>MACD frente a señal</small><b id="macdState">—</b><span>Impulso de la muestra</span></div>
 </div>
-<p style="font-size:11px;margin:9px 0 0">Este resumen describe únicamente la serie sintética de práctica. No identifica oportunidades reales ni recomienda comprar o vender.</p>
+<p style="font-size:11px;margin:9px 0 0">Este resumen describe las velas recibidas de OTCFeed. Puede haber retrasos o diferencias con la pantalla del bróker; no recomienda comprar o vender.</p>
 </section>
 <aside class="card"><h2>¿Qué significa cada indicador?</h2><div class="guide">
 <div class="item"><b>RSI (14)</b><p>Oscilador entre 0 y 100. Cerca de 70 o 30 puede indicar impulso elevado o débil; no anticipa por sí solo un giro.</p></div>
 <div class="item"><b>EMA 20 / EMA 50</b><p>Promedios que dan más peso a los datos recientes. Se usan para estudiar dirección, no para garantizar resultados.</p></div>
 <div class="item"><b>MACD</b><p>Compara medias móviles para estudiar cambios de impulso. La lectura depende del contexto y puede retrasarse.</p></div>
-<div class="item"><b>Soporte / resistencia</b><p>En este ejercicio son el mínimo y máximo de la ventana simulada, no niveles de mercado reales.</p></div>
+<div class="item"><b>Soporte / resistencia</b><p>Se calculan con el mínimo y máximo de las velas descargadas; no son niveles garantizados.</p></div>
 </div></aside>
 </div>
 
 
 <section class="card" style="margin-top:14px" id="accountPanel">
  <div class="head"><h2>Cuenta y sincronización</h2><span class="pill" id="authStatus">No conectado</span></div>
- <p>Regístrate o inicia sesión para guardar y consultar tu historial desde otros dispositivos.</p>
+ <p>Inicia sesión para consultar OTCFeed desde esta página y guardar tu historial. La clave del proveedor permanece protegida en Supabase.</p>
  <div id="authForms">
   <label for="authEmail" style="display:block;margin:8px 0 4px;color:#91a2bb">Correo electrónico</label>
   <input id="authEmail" type="email" autocomplete="email" placeholder="tu@correo.com" style="width:100%;padding:11px;border-radius:9px;border:1px solid #21324b;background:#0b1525;color:#eaf0fa">
@@ -124,20 +124,47 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 </div>
 <div class="state"><strong>Repaso rápido</strong><p>¿Qué suele representar un doji?</p><div class="tabs" style="margin-top:10px"><button type="button" id="quizA">Indecisión</button><button type="button" id="quizB">Certeza de subida</button><button type="button" id="quizC">Certeza de bajada</button></div><p id="quizFeedback" style="margin-top:8px">Elige una respuesta para comprobar lo aprendido.</p></div>
 </section>
-<div class="notice"><b>Importante:</b> todos los precios y cálculos proceden de datos sintéticos creados en el navegador. El historial en la nube requiere iniciar sesión. La tabla usa políticas RLS para separar los datos de cada usuario. Esta herramienta no se conecta a Pocket Option, no emite recomendaciones ni señales y no ejecuta operaciones. Las opciones binarias implican un riesgo elevado.</div>
+<div class="notice"><b>Importante:</b> los datos proceden de OTCFeed y se solicitan al proveedor Pocket Option mediante Supabase. La disponibilidad, latencia y coincidencia de precios deben comprobarse contra la aplicación del bróker. Esta herramienta no ejecuta operaciones ni recomienda comprar o vender. Las opciones binarias implican un riesgo elevado.</div>
 </main>
-<footer>Trading Analyzer Web · Laboratorio educativo · Sin datos de mercado reales</footer>
+<footer>Trading Analyzer Web · Datos OTC consultados mediante OTCFeed · Sin ejecución de operaciones</footer>
 <script>
 (function(){
 'use strict';
 var symbol='AUD/USD OTC',tf='1M',series=[];
 function el(id){return document.getElementById(id)}
-function seededRandomFactory(seed){var state=seed%2147483647;if(state<=0)state+=2147483646;return function(){state=state*16807%2147483647;return (state-1)/2147483646}}
-function makeSeries(){
- var seed=0;for(var i=0;i<symbol.length;i++)seed+=symbol.charCodeAt(i)*(i+11);seed+=tf==='1M'?137:911;
- var rand=seededRandomFactory(seed),p=symbol.indexOf('JPY')>=0?148:(symbol.indexOf('XAU')>=0?2350:1.08),scale=symbol.indexOf('XAU')>=0?3:(symbol.indexOf('JPY')>=0?.12:.003);
- series=[];
- for(var j=0;j<100;j++){var change=(rand()-.49)*scale,open=p;p=p+change;var close=p,high=Math.max(open,close)+rand()*scale*.45,low=Math.min(open,close)-rand()*scale*.45;series.push({open:open,close:close,high:high,low:low})}
+async function makeSeries(){
+ var match=symbol.match(/^([A-Z]{3})\/([A-Z]{3}) OTC$/);
+ if(!match) throw new Error('Este activo no es un par OTC compatible. Selecciona un par que termine en OTC.');
+ if(!cloudClient) throw new Error('No se pudo iniciar Supabase. Recarga la página e inicia sesión.');
+ var brokerSymbol='po.'+match[1]+match[2]+'_otc';
+ var result=await cloudClient.functions.invoke('pocketoption-candles',{
+  body:{symbol:brokerSymbol,tf:tf==='1M'?'1m':'5m',limit:100}
+ });
+ if(result.error){
+  var detail=result.error.message||'No se pudo consultar OTCFeed.';
+  try{
+   if(result.error.context && typeof result.error.context.json==='function'){
+    var payload=await result.error.context.json();
+    if(payload && payload.error) detail=payload.error+(payload.details?': '+payload.details:'');
+   }
+  }catch(_e){}
+  throw new Error(detail);
+ }
+ var payload=result.data||{};
+ if(!payload.ok || !Array.isArray(payload.candles)) throw new Error(payload.error||'OTCFeed no devolvió una lista de velas.');
+ var raw=payload.candles.filter(function(c){
+  return c && Number.isFinite(Number(c.open)) && Number.isFinite(Number(c.high)) &&
+   Number.isFinite(Number(c.low)) && Number.isFinite(Number(c.close)) &&
+   Number.isFinite(Number(c.time));
+ });
+ var completed=raw.filter(function(c){return c.complete!==false;});
+ var chosen=completed.length>=50?completed:raw;
+ if(chosen.length<50) throw new Error('OTCFeed devolvió solo '+chosen.length+' velas utilizables. Se necesitan al menos 50 para calcular EMA 50.');
+ series=chosen.map(function(c){
+  return {time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),complete:c.complete!==false};
+ }).sort(function(a,b){return a.time-b.time;});
+ el('dataStatus').textContent='OTCFeed · '+series.length+' velas · '+(completed.length>=50?'velas cerradas':'incluye vela en formación');
+ el('assetMessage').textContent='Datos recibidos de Pocket Option mediante OTCFeed para '+symbol+'. Verifica precios y horarios contra tu app.';
 }
 function ema(values,period){var k=2/(period+1),out=[],v=values[0];for(var i=0;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
 function calcRsi(values,n){var gains=0,losses=0;for(var i=values.length-n;i<values.length;i++){var diff=values[i]-values[i-1];if(diff>0)gains+=diff;else losses-=diff}if(losses===0)return gains===0?50:100;return 100-100/(1+gains/losses)}
@@ -152,7 +179,7 @@ function draw(){
  var lo=Infinity,hi=-Infinity;series.forEach(function(v){lo=Math.min(lo,v.low);hi=Math.max(hi,v.high)});var pad=(hi-lo)*.08||.001;lo-=pad;hi+=pad;
  var step=w/(series.length+1);
  series.forEach(function(v,i){var x=(i+1)*step,y=function(z){return h-(z-lo)/(hi-lo)*h},up=v.close>=v.open,col=up?'#43c995':'#e77786';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y(v.high));ctx.lineTo(x,y(v.low));ctx.stroke();var top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));ctx.fillRect(x-2,top,4,Math.max(2,bottom-top))});
- ctx.fillStyle='#91a2bb';ctx.font='10px system-ui';ctx.fillText(tf+' · precios simulados',9,15);
+ ctx.fillStyle='#91a2bb';ctx.font='10px system-ui';ctx.fillText(tf+' · OTCFeed / Pocket Option',9,15);
 }
 
 var HISTORY_KEY='tradingAnalyzerHistory_v1';
@@ -246,16 +273,17 @@ function saveSnapshot(data){
  }
 }
 
-function update(){
+async function update(){
  try{
-  makeSeries();var closes=series.map(function(v){return v.close}),e20=ema(closes,20),e50=ema(closes,50),e12=ema(closes,12),e26=ema(closes,26),macd=e12.map(function(v,i){return v-e26[i]}),signal=ema(macd,9),rsi=calcRsi(closes,14),tail=series.slice(-30),support=Infinity,resistance=-Infinity;
+  el('dataStatus').textContent='Consultando OTCFeed…';
+  await makeSeries();var closes=series.map(function(v){return v.close}),e20=ema(closes,20),e50=ema(closes,50),e12=ema(closes,12),e26=ema(closes,26),macd=e12.map(function(v,i){return v-e26[i]}),signal=ema(macd,9),rsi=calcRsi(closes,14),tail=series.slice(-30),support=Infinity,resistance=-Infinity;
   tail.forEach(function(v){support=Math.min(support,v.low);resistance=Math.max(resistance,v.high)});
   el('rsi').textContent=rsi.toFixed(1);el('rsiNote').textContent=rsi>=70?'Impulso alto en esta muestra':(rsi<=30?'Impulso bajo en esta muestra':'Zona intermedia en esta muestra');
   el('ema20').textContent=fmt(e20[e20.length-1]);el('ema50').textContent=fmt(e50[e50.length-1]);
   el('macd').textContent=macd[macd.length-1].toFixed(6);el('macdNote').textContent='Señal: '+signal[signal.length-1].toFixed(6);
   el('support').textContent=fmt(support);el('resistance').textContent=fmt(resistance);
   var rising=e20[e20.length-1]>e50[e50.length-1];el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
-  el('trendText').textContent='En esta serie sintética, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
+  el('trendText').textContent='En las velas recibidas, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
   var last=series[series.length-1],prev=series[series.length-2];
   var body=Math.abs(last.close-last.open),range=Math.max(last.high-last.low,0.000000001);
   var upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
@@ -280,16 +308,16 @@ function update(){
   el('visualCandleNote').textContent='Cierre '+(candleUp?'sobre':'bajo')+' la apertura';
   var trafficState=directionCount===3?(rising?'green':'red'):'yellow';
   var trafficTitle=trafficState==='green'?'Verde · Coincidencia alcista':(trafficState==='red'?'Rojo · Coincidencia bajista':'Amarillo · Lecturas mixtas');
-  var trafficNote=trafficState==='green'?'EMA, MACD y última vela apuntan al alza en esta muestra simulada.':(trafficState==='red'?'EMA, MACD y última vela apuntan a la baja en esta muestra simulada.':'Los indicadores no coinciden todos; la lectura es mixta o lateral.');
+  var trafficNote=trafficState==='green'?'EMA, MACD y última vela apuntan al alza en las velas recibidas.':(trafficState==='red'?'EMA, MACD y última vela apuntan a la baja en las velas recibidas.':'Los indicadores no coinciden todos; la lectura es mixta o lateral.');
   el('trafficLight').setAttribute('data-state',trafficState);el('trafficTitle').textContent=trafficTitle;el('trafficNote').textContent=trafficNote;
   el('visualAgreement').textContent=directionCount===3?'Las tres lecturas apuntan al mismo lado':(directionCount===1?'Lecturas poco coincidentes':'Lecturas parcialmente coincidentes');
-  el('visualSummary').textContent='Coincidencia entre EMA, MACD y última vela: '+directionCount+' de 3 comparaciones. Es una descripción de esta muestra simulada, no una probabilidad ni una indicación para operar.';
+  el('visualSummary').textContent='Coincidencia entre EMA, MACD y última vela: '+directionCount+' de 3 comparaciones. Es una descripción de estas velas, no una probabilidad ni una indicación para operar.';
   el('visualRsi').textContent='RSI '+rsi.toFixed(1)+' · '+momentum;
   el('visualRsiNote').textContent=rsi>=70?'Impulso elevado en la muestra; no implica giro inmediato.':(rsi<=30?'Impulso débil en la muestra; no implica rebote inmediato.':'Zona intermedia en la muestra.');
   var agreement=(rising===macdUp);
   var summary='Las medias muestran sesgo '+(rising?'ascendente':'descendente')+' y el MACD está '+(macdUp?'por encima':'por debajo')+' de su señal. ';
   summary+='El RSI está en zona '+momentum.toLowerCase()+'. '+(agreement?'Dos lecturas de impulso coinciden en esta muestra.':'Las lecturas de medias y MACD no coinciden plenamente. ');
-  summary+='Observa también el patrón '+pattern.toLowerCase()+'. Esto describe datos simulados y no predice el próximo movimiento.';
+  summary+='Observa también el patrón '+pattern.toLowerCase()+'. Esto describe datos recibidos y no predice el próximo movimiento.';
   el('analysisTitle').textContent=agreement?'Lecturas parcialmente alineadas':'Lecturas mixtas';
   el('analysisText').textContent=summary;
   saveSnapshot({
@@ -298,10 +326,11 @@ function update(){
    macd:macd[macd.length-1].toFixed(6),date:new Date().toLocaleString()
   });
   draw();
- }catch(error){el('trendTitle').textContent='Error de cálculo';el('trendText').textContent='No se pudo calcular la muestra. Recarga la página e inténtalo de nuevo.';if(window.console)console.error(error)}
+ }catch(error){series=[];draw();el('dataStatus').textContent='Sin datos';el('trendTitle').textContent='No se pudo obtener el análisis';el('trendText').textContent=error.message||'No se pudieron cargar velas de OTCFeed.';el('assetMessage').textContent=error.message||'Error al consultar OTCFeed.';['rsi','ema20','ema50','macd','support','resistance','visualEma','visualMacd','visualCandle','visualAgreement','visualRsi','analysisTitle','analysisText','patternName','momentumName','emaState','macdState'].forEach(function(id){if(el(id))el(id).textContent='—'});el('trafficLight').setAttribute('data-state','yellow');el('trafficTitle').textContent='Sin datos';el('trafficNote').textContent='No se generará una lectura simulada como sustituto.';if(window.console)console.error(error)}
 }
-function chooseAsset(value){symbol=value;el('chartTitle').textContent='Gráfico de velas · '+symbol;el('assetMessage').textContent='Activo seleccionado: '+symbol+'. Los valores del gráfico siguen siendo sintéticos, no datos en vivo.';update()}
+function chooseAsset(value){symbol=value;el('chartTitle').textContent='Gráfico de velas · '+symbol;el('assetMessage').textContent='Activo seleccionado: '+symbol+'. Consultando datos OTCFeed de Pocket Option.';update()}
 el('assetSelect').addEventListener('change',function(){chooseAsset(this.value)});
+el('refreshBtn').addEventListener('click',function(){update()});
 el('addAssetBtn').addEventListener('click',function(){
  var value=el('customAsset').value.trim().toUpperCase().replace(/\s+/g,' ');
  if(!/^[A-Z]{3}\/[A-Z]{3}( OTC)?$/.test(value)){el('assetMessage').textContent='Escribe el par con formato AAA/BBB o AAA/BBB OTC.';return;}
