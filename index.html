@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Analyzer Web — Educación</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--panel2:#0c1422;--line:#1d2a40;--text:#e8eef8;--muted:#91a0b8;--cyan:#42c7d9;--green:#42c995;--amber:#e7b65b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#13233b 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 4vw;border-bottom:1px solid var(--line);background:#0b1321d9;position:sticky;top:0;backdrop-filter:blur(12px);z-index:2}
+.brand{display:flex;gap:11px;align-items:center;font-weight:750;font-size:17px}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1e8ca5,#3547a5);display:grid;place-items:center;font-weight:900}
+.tag{border:1px solid #245a56;color:#7ee0ba;background:#102a2a;padding:5px 10px;border-radius:99px;font-size:11px}
+main{max-width:1200px;margin:auto;padding:26px 4vw 50px}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:22px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:1.5px;font-weight:700}.intro h1{font-size:clamp(25px,4vw,36px);margin:5px 0}.intro p{color:var(--muted);margin:0;max-width:650px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.asset,.card{background:linear-gradient(145deg,#121e31,#0e1727);border:1px solid var(--line);border-radius:15px;padding:15px}.asset small,.muted{color:var(--muted)}.asset strong{display:block;font-size:16px;margin:4px 0}.asset .status{font-size:11px;color:var(--amber)}
+.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,.8fr);gap:15px;margin-top:16px}.card h2{font-size:15px;margin:0 0 12px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.tabs{display:flex;gap:6px}.tabs button{background:#17243a;color:#aebbd0;border:1px solid var(--line);border-radius:8px;padding:7px 11px}.tabs button.active{background:#123747;border-color:#26758a;color:#8de9f5}
+.chart{width:100%;height:290px;display:block;background:linear-gradient(180deg,#0a1423,#0c1728);border-radius:10px;border:1px solid #1a2940}.legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:10px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.indicators{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.metric{background:#0b1423;border:1px solid var(--line);border-radius:10px;padding:12px}.metric b{display:block;font-size:18px;margin-top:3px}.metric small{color:var(--muted)}
+.side-list{display:grid;gap:9px}.info{padding:11px;background:#0b1423;border:1px solid var(--line);border-radius:10px}.info b{display:block;margin-bottom:3px}.info p{color:var(--muted);font-size:12px;margin:0}
+.notice{margin-top:16px;border:1px solid #66502b;background:#241d12;color:#e8c98c;border-radius:12px;padding:13px 15px;font-size:12px}
+footer{color:#71819a;text-align:center;font-size:11px;padding:20px 4vw 30px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}.indicators{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){header{padding:13px 4vw}.grid{gap:8px}.asset{padding:11px}.indicators{grid-template-columns:1fr}.chart{height:230px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">TA</div>Trading Analyzer <span class="muted">/ Learn</span></div><span class="tag">MODO EDUCATIVO</span></header>
+<main>
+<section class="intro"><div><div class="eyebrow">MERCADOS · PANEL DE ESTUDIO</div><h1>Análisis técnico, sin prisas.</h1><p>Explora gráficos e indicadores y aprende a interpretar el comportamiento de distintos activos. Los valores de esta demostración son ficticios.</p></div></section>
+<section class="grid" aria-label="Activos de estudio">
+<div class="asset"><small>DIVISAS</small><strong>EUR/USD</strong><span class="status">Datos de ejemplo</span></div>
+<div class="asset"><small>DIVISAS</small><strong>GBP/USD</strong><span class="status">Datos de ejemplo</span></div>
+<div class="asset"><small>DIVISAS</small><strong>USD/JPY</strong><span class="status">Datos de ejemplo</span></div>
+<div class="asset"><small>DIVISAS</small><strong>AUD/USD</strong><span class="status">Datos de ejemplo</span></div>
+<div class="asset"><small>METALES</small><strong>XAU/USD · Oro</strong><span class="status">Datos de ejemplo</span></div>
+</section>
+<section class="layout">
+<div class="card">
+<div class="card-head"><h2>Gráfico de velas · EUR/USD</h2><div class="tabs"><button class="active" onclick="setTf('1M',this)">1M</button><button onclick="setTf('5M',this)">5M</button></div></div>
+<canvas id="chart" class="chart" aria-label="Gráfico ilustrativo de velas"></canvas>
+<div class="legend"><span><i class="dot" style="background:#42c995"></i>Vela alcista</span><span><i class="dot" style="background:#e46e7c"></i>Vela bajista</span><span>Serie simulada con fines educativos</span></div>
+<div class="indicators">
+<div class="metric"><small>RSI · ejemplo</small><b>52.4</b><small>Lectura neutral ilustrativa</small></div>
+<div class="metric"><small>EMA 20 · ejemplo</small><b>1.0842</b><small>Media móvil simulada</small></div>
+<div class="metric"><small>EMA 50 · ejemplo</small><b>1.0838</b><small>Media móvil simulada</small></div>
+</div>
+</div>
+<aside class="card">
+<h2>Guía de lectura</h2>
+<div class="side-list">
+<div class="info"><b>RSI</b><p>Oscilador que resume la fuerza reciente del movimiento. No predice por sí solo el siguiente precio.</p></div>
+<div class="info"><b>EMA 20 y EMA 50</b><p>Medias móviles exponenciales que ayudan a observar la dirección y el ritmo de una serie.</p></div>
+<div class="info"><b>MACD</b><p>Indicador de impulso basado en medias móviles. Conviene estudiarlo junto con el contexto del gráfico.</p></div>
+<div class="info"><b>Soporte y resistencia</b><p>Zonas históricas donde el precio ha mostrado reacciones; no son niveles infalibles.</p></div>
+</div>
+</aside>
+</section>
+<div class="notice"><b>Importante:</b> esta página es una maqueta educativa con datos inventados. No proporciona señales de compra/venta, recomendaciones ni instrucciones para operar. Para usar datos reales se necesitaría una fuente de mercado autorizada y revisar sus permisos y condiciones.</div>
+</main>
+<footer>Trading Analyzer Web · Prototipo visual · No es asesoramiento financiero</footer>
+<script>
+let tf='1M';
+function setTf(v,el){tf=v;document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active');draw()}
+function draw(){
+ const c=document.getElementById('chart'),dpr=window.devicePixelRatio||1,r=c.getBoundingClientRect();c.width=r.width*dpr;c.height=r.height*dpr;
+ const x=c.getContext('2d');x.scale(dpr,dpr);let w=r.width,h=r.height;
+ x.strokeStyle='#1b2a40';x.lineWidth=1;
+ for(let i=1;i<6;i++){let y=i*h/6;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+ for(let i=0;i<7;i++){let xx=i*w/6;x.beginPath();x.moveTo(xx,0);x.lineTo(xx,h);x.stroke()}
+ let seed=31,rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ let n=tf==='1M'?36:24,base=h*.55,prev=base,step=w/(n+2);
+ for(let i=0;i<n;i++){let move=(rand()-.47)*(tf==='1M'?23:32),open=prev,close=prev+move,wick=rand()*13+5,xx=(i+1)*step;
+ let color=close>=open?'#42c995':'#e46e7c';x.strokeStyle=color;x.fillStyle=color;x.lineWidth=1.4;
+ x.beginPath();x.moveTo(xx,(Math.min(open,close)-wick/2));x.lineTo(xx,(Math.max(open,close)+wick/2));x.stroke();
+ let top=Math.min(open,close),body=Math.max(4,Math.abs(close-open));x.fillRect(xx-3.2,top,6.4,body);prev=close;
+ }
+ x.fillStyle='#91a0b8';x.font='10px system-ui';x.fillText('Tiempo →',w-58,h-8);x.fillText(tf+' · ejemplo',10,16);
+}
+window.addEventListener('resize',draw);draw();
+</script>
+</body>
+</html>
