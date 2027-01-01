@@ -81,9 +81,9 @@ function makeSeries(){let seed=[...symbol].reduce((a,x)=>a+x.charCodeAt(0),tf===
 function ema(vals,period){let k=2/(period+1),out=[],v=vals[0];for(let x of vals){v=x*k+v*(1-k);out.push(v)}return out}
 function rsi(vals,n=14){let gains=0,loss=0;for(let i=vals.length-n;i<vals.length;i++){let d=vals[i]-vals[i-1];if(d>0)gains+=d;else loss-=d}if(loss===0)return 100;return 100-100/(1+gains/loss)}
 function fmt(v){return v.toFixed(symbol.includes('JPY')?3:symbol.includes('XAU')?2:5)}
-function update(){makeSeries();let closes=series.map(x=>x.close),e20=ema(closes,20),e50=ema(closes,50),e12=ema(closes,12),e26=ema(closes,26),m=e12.map((x,i)=>x-e26[i]),sig=ema(m,9),rv=rsi(closes),last=closes.at(-1),sup=Math.min(...series.slice(-30).map(x=>x.low)),res=Math.max(...series.slice(-30).map(x=>x.high));
-$('rsi').textContent=rv.toFixed(1);$('rsiNote').textContent=rv>=70?'Impulso alto en esta muestra':rv<=30?'Impulso bajo en esta muestra':'Zona intermedia en esta muestra';$('ema20').textContent=fmt(e20.at(-1));$('ema50').textContent=fmt(e50.at(-1));$('macd').textContent=m.at(-1).toFixed(6);$('macdNote').textContent='Señal: '+sig.at(-1).toFixed(6);$('support').textContent=fmt(sup);$('resistance').textContent=fmt(res);
-let direction=e20.at(-1)>e50.at(-1)?'Sesgo ascendente':'Sesgo descendente';$('trendTitle').textContent=direction+' · lectura didáctica';$('trendText').textContent='En esta serie sintética, la EMA 20 está '+(e20.at(-1)>e50.at(-1)?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';draw()}
+function update(){makeSeries();let closes=series.map(x=>x.close),e20=ema(closes,20),e50=ema(closes,50),e12=ema(closes,12),e26=ema(closes,26),m=e12.map((x,i)=>x-e26[i]),sig=ema(m,9),rv=rsi(closes),last=closes[closes.length-1],sup=Math.min(...series.slice(-30).map(x=>x.low)),res=Math.max(...series.slice(-30).map(x=>x.high));
+$('rsi').textContent=rv.toFixed(1);$('rsiNote').textContent=rv>=70?'Impulso alto en esta muestra':rv<=30?'Impulso bajo en esta muestra':'Zona intermedia en esta muestra';$('ema20').textContent=fmt(e20[e20.length-1]);$('ema50').textContent=fmt(e50[e50.length-1]);$('macd').textContent=m[m.length-1].toFixed(6);$('macdNote').textContent='Señal: '+sig[sig.length-1].toFixed(6);$('support').textContent=fmt(sup);$('resistance').textContent=fmt(res);
+let direction=e20[e20.length-1]>e50[e50.length-1]?'Sesgo ascendente':'Sesgo descendente';$('trendTitle').textContent=direction+' · lectura didáctica';$('trendText').textContent='En esta serie sintética, la EMA 20 está '+(e20[e20.length-1]>e50[e50.length-1]?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';draw()}
 function draw(){let r=canvas.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;canvas.width=w*d;canvas.height=h*d;let c=canvas.getContext('2d');c.scale(d,d);c.fillStyle='#0a1423';c.fillRect(0,0,w,h);c.strokeStyle='#1a2b43';for(let i=1;i<6;i++){let y=i*h/6;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}for(let i=0;i<7;i++){let x=i*w/6;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}let lo=Math.min(...series.map(x=>x.low)),hi=Math.max(...series.map(x=>x.high)),pad=(hi-lo)*.08;lo-=pad;hi+=pad;let n=series.length,step=w/(n+1);series.forEach((v,i)=>{let x=(i+1)*step,y=z=>h-(z-lo)/(hi-lo)*h,up=v.close>=v.open,col=up?'#43c995':'#e77786';c.strokeStyle=col;c.fillStyle=col;c.beginPath();c.moveTo(x,y(v.high));c.lineTo(x,y(v.low));c.stroke();let top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));c.fillRect(x-2.2,top,4.4,Math.max(2,bottom-top))});c.fillStyle='#91a2bb';c.font='10px system-ui';c.fillText(tf+' · precios simulados',9,15)}
 document.querySelectorAll('.asset').forEach(b=>b.onclick=()=>{document.querySelectorAll('.asset').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');symbol=b.dataset.symbol;$('chartTitle').textContent='Gráfico de velas · '+symbol;update()});
 document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tf]').forEach(x=>x.classList.remove('active'));b.classList.add('active');tf=b.dataset.tf;update()});
@@ -93,5 +93,11 @@ window.answerQuiz=function(choice){
     ? '¡Correcto! Un doji suele reflejar indecisión. No es una predicción.'
     : 'No exactamente. La respuesta correcta es “Indecisión”. Un doji no garantiza una dirección.';
 };
-\nwindow.addEventListener('resize',draw);update();
+\nwindow.addEventListener('resize',draw);
+try { update(); }
+catch (err) {
+  const msg = $('trendText');
+  if (msg) msg.textContent = 'No se pudo completar el cálculo en este navegador. Recarga la página e inténtalo de nuevo.';
+  console.error('Trading Analyzer calculation error:', err);
+}
 </script></body></html>
