@@ -17,6 +17,21 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 @media(max-width:820px){.assets{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:420px){.asset{padding:10px}.indicators{grid-template-columns:1fr 1fr}canvas{height:220px}}
 
 .traffic-light{margin-top:10px;padding:12px;border:1px solid #28435b;border-radius:10px;background:#0b1525;display:flex;align-items:center;gap:12px}.traffic-lamp{width:17px;height:17px;border-radius:50%;background:#d6ad4b;box-shadow:0 0 12px #d6ad4b88;flex:0 0 auto}.traffic-light[data-state="green"] .traffic-lamp{background:#43c995;box-shadow:0 0 13px #43c99599}.traffic-light[data-state="red"] .traffic-lamp{background:#e77786;box-shadow:0 0 13px #e7778699}.traffic-light[data-state="yellow"] .traffic-lamp{background:#e6b75e;box-shadow:0 0 13px #e6b75e99}.traffic-light strong{display:block}.traffic-light p{font-size:11px;margin:2px 0 0}.confluence{margin-top:12px;padding:12px;border:1px solid #28435b;border-radius:12px;background:linear-gradient(145deg,#10243a,#0b1728)}.confluence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.signal{padding:10px;border:1px solid #243750;border-radius:10px;background:#0b1525;min-width:0}.signal small{display:block;color:#91a2bb;font-size:10px}.signal b{display:block;margin:4px 0;font-size:13px}.signal span{font-size:10px;color:#91a2bb}.confluence-result{margin-top:10px;padding:10px;border-radius:9px;background:#0b1525;border:1px solid #28435b}.confluence-result strong{display:block}.confluence-result p{font-size:11px;margin:3px 0 0}@media(max-width:520px){.confluence-grid{grid-template-columns:1fr}}
+
+/* Panel de lectura ampliado */
+.reading-panel{margin-top:12px;padding:13px;border:1px solid #28435b;border-radius:12px;background:linear-gradient(145deg,#10243a,#0b1728)}
+.reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.reading-box{padding:11px;border:1px solid #243750;border-radius:10px;background:#0b1525;min-width:0}
+.reading-box small{display:block;color:#91a2bb;font-size:10px}
+.reading-box b{display:block;margin:4px 0;font-size:14px}
+.reading-box span{display:block;color:#91a2bb;font-size:10px}
+.reading-callout{margin-top:10px;padding:12px;border:1px solid #28435b;border-radius:10px;background:#0b1525}
+.reading-callout strong{display:block}
+.reading-callout p{font-size:11px;margin:4px 0 0}
+.reading-meter{height:7px;border-radius:99px;background:#1c2b40;overflow:hidden;margin-top:8px}
+.reading-meter span{display:block;height:100%;width:0;background:#e6b75e;border-radius:99px}
+@media(max-width:520px){.reading-grid{grid-template-columns:1fr}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -78,6 +93,19 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
  <div class="metric"><small>Relación EMA 20 / 50</small><b id="emaState">—</b><span>Comparación de medias</span></div>
  <div class="metric"><small>MACD frente a señal</small><b id="macdState">—</b><span>Impulso de la muestra</span></div>
 </div>
+
+<div class="reading-panel">
+ <div class="head"><h2>Lectura ampliada del mercado</h2><span style="font-size:10px;color:#91a2bb">Contexto, no señal</span></div>
+ <div class="reading-grid">
+  <div class="reading-box"><small>Estado del mercado</small><b id="marketState">Esperando datos</b><span id="marketStateNote">Se estudia la separación de las medias.</span></div>
+  <div class="reading-box"><small>Fuerza de coincidencia</small><b id="readingStrength">—</b><span id="readingStrengthNote">Coincidencia de tres observaciones.</span><div class="reading-meter"><span id="readingMeter"></span></div></div>
+  <div class="reading-box"><small>Dirección de EMA 20</small><b id="emaSlopeState">—</b><span id="emaSlopeNote">Comparación con su valor anterior.</span></div>
+  <div class="reading-box"><small>Impulso MACD</small><b id="macdMomentumState">—</b><span id="macdMomentumNote">Histograma MACD.</span></div>
+ </div>
+ <div class="reading-callout"><strong id="readingConclusion">Esperando datos para la conclusión.</strong><p id="readingConclusionText">La lectura aparecerá cuando se reciban suficientes velas.</p></div>
+ <div class="reading-callout"><strong>Qué revisar antes de interpretar</strong><p id="readingChecklist">Comprueba que la última vela esté cerrada, que el precio y la hora coincidan con Pocket Option y que los indicadores no se contradigan.</p></div>
+</div>
+
 <p style="font-size:11px;margin:9px 0 0">Este resumen describe las velas recibidas de OTCFeed. Puede haber retrasos o diferencias con la pantalla del bróker; no recomienda comprar o vender.</p>
 </section>
 <aside class="card"><h2>¿Qué significa cada indicador?</h2><div class="guide">
@@ -294,6 +322,13 @@ function saveSnapshot(data){
  }
 }
 
+
+function agreementLabel(bullish,bearish){
+ if(bullish===3)return 'Lecturas alineadas al alza';
+ if(bearish===3)return 'Lecturas alineadas a la baja';
+ return 'Lecturas parcialmente alineadas';
+}
+
 async function update(){
  try{
   el('dataStatus').textContent='Consultando OTCFeed…';
@@ -301,10 +336,10 @@ async function update(){
   tail.forEach(function(v){support=Math.min(support,v.low);resistance=Math.max(resistance,v.high)});
   el('rsi').textContent=rsi.toFixed(1);el('rsiNote').textContent=rsi>=70?'Impulso alto en esta muestra':(rsi<=30?'Impulso bajo en esta muestra':'Zona intermedia en esta muestra');
   el('ema20').textContent=fmt(e20[e20.length-1]);el('ema50').textContent=fmt(e50[e50.length-1]);
-  el('macd').textContent=macd[macd.length-1].toFixed(6);el('macdNote').textContent='Señal: '+signal[signal.length-1].toFixed(6);
-  el('support').textContent=fmt(support);el('resistance').textContent=fmt(resistance);
-  var rising=e20[e20.length-1]>e50[e50.length-1];el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
-  el('trendText').textContent='En las velas recibidas, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
+  el('macd').textCo
+  var rising=e20[e20.length-1]>e50[e50.length-1];
+  el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
+  el('trendText').textContent='En las velas recibidas, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Esta relación describe la muestra; puede cambiar y no predice el próximo movimiento.';
   var last=series[series.length-1],prev=series[series.length-2];
   var body=Math.abs(last.close-last.open),range=Math.max(last.high-last.low,0.000000001);
   var upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
@@ -315,43 +350,71 @@ async function update(){
   else if(prev.close>prev.open && last.close<last.open && last.open>=prev.close && last.close<=prev.open){pattern='Envolvente bajista';patternNote='El cuerpo actual cubre el anterior; no confirma una caída.';}
   el('patternName').textContent=pattern;el('patternNote').textContent=patternNote;
   var momentum=rsi>=70?'Elevado':(rsi<=30?'Débil':'Intermedio');
-  el('momentumName').textContent=momentum;el('momentumNote').textContent='RSI '+rsi.toFixed(1)+'; no anticipa por sí solo un giro.';
+  el('momentumName').textContent=momentum;
+  el('momentumNote').textContent='RSI '+rsi.toFixed(1)+'; no anticipa por sí solo un giro.';
   el('emaState').textContent=rising?'EMA 20 arriba':'EMA 20 abajo';
-  var macdUp=macd[macd.length-1]>signal[signal.length-1];
+  var macdNow=macd[macd.length-1],signalNow=signal[signal.length-1],histogram=macdNow-signalNow;
+  var macdUp=macdNow>signalNow;
   el('macdState').textContent=macdUp?'MACD sobre señal':'MACD bajo señal';
   var candleUp=last.close>=last.open;
-  // Cuatro observaciones descriptivas: EMA, MACD, última vela y RSI.
-  // Se muestran como contexto educativo, nunca como orden de operación.
-  var bullishVotes=(rising?1:0)+(macdUp?1:0)+(candleUp?1:0)+(rsi>=50?1:0);
-  var bearishVotes=4-bullishVotes;
-  var directionCount=Math.max(bullishVotes,bearishVotes);
-  var trafficState=bullishVotes>=3?'green':(bearishVotes>=3?'red':'yellow');
-  var trafficTitle=trafficState==='green'?'Lectura alcista · '+bullishVotes+'/4 observaciones':(trafficState==='red'?'Lectura bajista · '+bearishVotes+'/4 observaciones':'Lectura neutral o mixta · '+bullishVotes+'/4 alcistas');
-  var trafficNote=trafficState==='green'?'La mayoría de las observaciones estudiadas muestran dirección alcista. Comprueba contexto, vela cerrada y diferencias de precio.':(trafficState==='red'?'La mayoría de las observaciones estudiadas muestran dirección bajista. Comprueba contexto, vela cerrada y diferencias de precio.':'Las observaciones están divididas; no hay coincidencia suficiente para describir una dirección dominante.');
+
+  // Tres comprobaciones direccionales. El RSI queda como contexto independiente.
+  var votes=(rising?1:0)+(macdUp?1:0)+(candleUp?1:0);
+  var bearishVotes=3-votes;
+  var direction=votes>=2?'Alcista':(bearishVotes>=2?'Bajista':'Mixta');
+  var emaSpread=Math.abs(e20[e20.length-1]-e50[e50.length-1]);
+  var recentRange=Math.max(resistance-support,0.000000001);
+  var isSideways=emaSpread/recentRange<0.035;
+  var marketState=isSideways?'Lateral / sin tendencia clara':(direction==='Alcista'?'Tendencia con sesgo alcista':(direction==='Bajista'?'Tendencia con sesgo bajista':'Mercado mixto'));
+  var emaSlope=e20[e20.length-1]-e20[e20.length-6];
+  var slopeText=emaSlope>0?'Ascendente':(emaSlope<0?'Descendente':'Plana');
+  var slopeConfirms=(rising&&emaSlope>0)||(!rising&&emaSlope<0);
+  var agreementCount=Math.max(votes,bearishVotes);
+  var strength=agreementCount===3?'Alta':(agreementCount===2?'Media':'Baja');
+  var trafficState=direction==='Alcista'&&!isSideways?'green':(direction==='Bajista'&&!isSideways?'red':'yellow');
+  var trafficTitle=direction==='Alcista'?'Lectura alcista · '+votes+'/3 observaciones':(direction==='Bajista'?'Lectura bajista · '+bearishVotes+'/3 observaciones':'Lectura mixta · sin mayoría clara');
+  var trafficNote='Coinciden '+agreementCount+' de 3 observaciones direccionales (EMA, MACD y última vela). El RSI se usa como contexto y no como voto.';
+  if(isSideways)trafficNote+=' La separación de las medias es pequeña frente al rango reciente; puede tratarse de un tramo lateral.';
   el('visualEma').textContent=rising?'Sesgo ascendente':'Sesgo descendente';
   el('visualEmaNote').textContent='EMA 20 '+(rising?'por encima':'por debajo')+' de EMA 50';
   el('visualMacd').textContent=macdUp?'Sobre señal':'Bajo señal';
   el('visualMacdNote').textContent='MACD '+(macdUp?'por encima':'por debajo')+' de su señal';
   el('visualCandle').textContent=candleUp?'Alcista':'Bajista';
   el('visualCandleNote').textContent='Cierre '+(candleUp?'sobre':'bajo')+' la apertura';
-  el('trafficLight').setAttribute('data-state',trafficState);el('trafficTitle').textContent=trafficTitle;el('trafficNote').textContent=trafficNote;
-  el('visualAgreement').textContent=trafficState==='green'?'Coincidencia alcista en la mayoría de observaciones':(trafficState==='red'?'Coincidencia bajista en la mayoría de observaciones':'Sin dirección dominante clara');
-  el('visualSummary').textContent='Resumen descriptivo: '+bullishVotes+' observaciones alcistas y '+bearishVotes+' bajistas entre EMA, MACD, última vela y RSI. No es una probabilidad ni una indicación para operar.';
+  el('trafficLight').setAttribute('data-state',trafficState);
+  el('trafficTitle').textContent=trafficTitle;el('trafficNote').textContent=trafficNote;
+  el('visualAgreement').textContent=direction==='Mixta'?'Sin dirección dominante clara':'Coincidencia '+direction.toLowerCase()+' en la mayoría de observaciones';
+  el('visualSummary').textContent='Resumen descriptivo: '+votes+' observaciones alcistas y '+bearishVotes+' bajistas entre EMA, MACD y última vela. RSI '+rsi.toFixed(1)+' como contexto adicional. No es una probabilidad ni una indicación para operar.';
   el('visualRsi').textContent='RSI '+rsi.toFixed(1)+' · '+momentum;
   el('visualRsiNote').textContent=rsi>=70?'Impulso elevado en la muestra; no implica giro inmediato.':(rsi<=30?'Impulso débil en la muestra; no implica rebote inmediato.':'Zona intermedia en la muestra.');
-  var agreement=(rising===macdUp);
-  var summary='Las medias muestran sesgo '+(rising?'ascendente':'descendente')+' y el MACD está '+(macdUp?'por encima':'por debajo')+' de su señal. ';
-  summary+='El RSI está en zona '+momentum.toLowerCase()+'. '+(agreement?'Dos lecturas de impulso coinciden en esta muestra.':'Las lecturas de medias y MACD no coinciden plenamente. ');
-  summary+='Observa también el patrón '+pattern.toLowerCase()+'. Esto describe datos recibidos y no predice el próximo movimiento.';
-  el('analysisTitle').textContent=agreement?'Lecturas parcialmente alineadas':'Lecturas mixtas';
+
+  var summary='EMA 20 está '+(rising?'por encima':'por debajo')+' de EMA 50; el MACD está '+(macdUp?'sobre':'bajo')+' su señal. ';
+  summary+='El RSI se encuentra en zona '+momentum.toLowerCase()+'. ';
+  summary+=(votes===3?'Las tres observaciones direccionales coinciden al alza.':(bearishVotes===3?'Las tres observaciones direccionales coinciden a la baja.':'Hay lecturas que no coinciden plenamente. '));
+  summary+='La vela reciente se clasifica como '+pattern.toLowerCase()+'. Es una descripción de los datos recibidos, no una predicción.';
+  el('analysisTitle').textContent=isSideways?'Mercado lateral o poco definido':(agreementLabel(votes,bearishVotes));
   el('analysisText').textContent=summary;
+
+  el('marketState').textContent=marketState;
+  el('marketStateNote').textContent=isSideways?'EMA 20 y EMA 50 están relativamente próximas.':'Se compara la relación de las medias con el rango reciente.';
+  el('readingStrength').textContent=strength+' · '+agreementCount+'/3';
+  el('readingStrengthNote').textContent='Coincidencia entre EMA, MACD y última vela; no es una probabilidad.';
+  el('readingMeter').style.width=(agreementCount/3*100)+'%';
+  el('readingMeter').style.background=agreementCount===3?'#43c995':(agreementCount===2?'#e6b75e':'#e77786');
+  el('emaSlopeState').textContent=slopeText;
+  el('emaSlopeNote').textContent=slopeConfirms?'La pendiente acompaña la relación EMA 20/50.':'La pendiente no confirma claramente la relación entre medias.';
+  el('macdMomentumState').textContent=histogram>0?'Impulso positivo':(histogram<0?'Impulso negativo':'Impulso neutro');
+  el('macdMomentumNote').textContent='Diferencia MACD-señal: '+histogram.toFixed(6)+'.';
+  el('readingConclusion').textContent=isSideways?'Conclusión: contexto lateral o poco definido':(direction==='Mixta'?'Conclusión: lecturas contradictorias':'Conclusión: sesgo '+direction.toLowerCase()+' en esta muestra');
+  el('readingConclusionText').textContent='Fuerza '+strength.toLowerCase()+'. '+(slopeConfirms?'La pendiente de EMA 20 acompaña la relación de medias.':'La pendiente de EMA 20 no aporta una confirmación clara. ')+'El RSI está '+momentum.toLowerCase()+' y debe leerse por separado.';
+  el('readingChecklist').textContent=(last.complete?'La última vela recibida figura como cerrada. ':'La última vela está en formación: espera a que cierre para comparar. ')+(Math.abs(histogram)<0.0000001?'El histograma MACD está muy cerca de cero. ':'')+'Verifica precio y hora en Pocket Option; si hay diferencias o datos retrasados, no saques conclusiones apresuradas.';
   saveSnapshot({
    symbol:symbol,tf:tf,trend:rising?'Sesgo ascendente':'Sesgo descendente',
    rsi:rsi.toFixed(1),ema20:fmt(e20[e20.length-1]),ema50:fmt(e50[e50.length-1]),
    macd:macd[macd.length-1].toFixed(6),date:new Date().toLocaleString()
   });
   draw();
- }catch(error){series=[];draw();['lastPrice','lastCandleTime','lastCandleComplete'].forEach(function(id){if(el(id))el(id).textContent='—'});el('lastCandleState').textContent='Sin cotización';el('priceDifference').textContent='No hay datos para comparar';el('dataStatus').textContent='Sin datos';el('trendTitle').textContent='No se pudo obtener el análisis';el('trendText').textContent=error.message||'No se pudieron cargar velas de OTCFeed.';el('assetMessage').textContent=error.message||'Error al consultar OTCFeed.';['rsi','ema20','ema50','macd','support','resistance','visualEma','visualMacd','visualCandle','visualAgreement','visualRsi','analysisTitle','analysisText','patternName','momentumName','emaState','macdState'].forEach(function(id){if(el(id))el(id).textContent='—'});el('trafficLight').setAttribute('data-state','yellow');el('trafficTitle').textContent='Sin datos';el('trafficNote').textContent='No se generará una lectura simulada como sustituto.';if(window.console)console.error(error)}
+ }catch(error){series=[];draw();['lastPrice','lastCandleTime','lastCandleComplete'].forEach(function(id){if(el(id))el(id).textContent='—'});el('lastCandleState').textContent='Sin cotización';el('priceDifference').textContent='No hay datos para comparar';el('dataStatus').textContent='Sin datos';el('trendTitle').textContent='No se pudo obtener el análisis';el('trendText').textContent=error.message||'No se pudieron cargar velas de OTCFeed.';el('assetMessage').textContent=error.message||'Error al consultar OTCFeed.';['rsi','ema20','ema50','macd','support','resistance','visualEma','visualMacd','visualCandle','visualAgreement','visualRsi','analysisTitle','analysisText','patternName','momentumName','emaState','macdState','marketState','readingStrength','emaSlopeState','macdMomentumState','readingConclusion'].forEach(function(id){if(el(id))el(id).textContent='—'});el('trafficLight').setAttribute('data-state','yellow');el('trafficTitle').textContent='Sin datos';el('trafficNote').textContent='No se generará una lectura simulada como sustituto.';if(window.console)console.error(error)}
 }
 function chooseAsset(value){symbol=value;el('chartTitle').textContent='Gráfico de velas · '+symbol;el('assetMessage').textContent='Activo seleccionado: '+symbol+'. Consultando datos OTCFeed de Pocket Option.';update()}
 el('assetSelect').addEventListener('change',function(){chooseAsset(this.value)});
