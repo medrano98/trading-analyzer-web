@@ -75,7 +75,7 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 </div>
 <div class="state"><strong id="trendTitle">Lectura de tendencia</strong><p id="trendText">Preparando la serie de práctica…</p></div>
 <div class="confluence">
- <div class="head"><h2>Confluencia visual · lectura de 4 observaciones</h2><span style="font-size:10px;color:#91a2bb">EMA, MACD, vela y RSI</span></div>
+ <div class="head"><h2>Confluencia visual · 3 observaciones + RSI contextual</h2><span style="font-size:10px;color:#91a2bb">EMA, MACD, vela y RSI</span></div>
  <div class="confluence-grid">
   <div class="signal"><small>EMA 20 / EMA 50</small><b id="visualEma">—</b><span id="visualEmaNote">Dirección de las medias</span></div>
   <div class="signal"><small>MACD / señal</small><b id="visualMacd">—</b><span id="visualMacdNote">Comparación de impulso</span></div>
@@ -372,7 +372,7 @@ async function update(){
   var agreementCount=Math.max(votes,bearishVotes);
   var strength=agreementCount===3?'Alta':(agreementCount===2?'Media':'Baja');
   var trafficState=direction==='Alcista'&&!isSideways?'green':(direction==='Bajista'&&!isSideways?'red':'yellow');
-  var trafficTitle=direction==='Alcista'?'Lectura alcista · '+votes+'/3 observaciones':(direction==='Bajista'?'Lectura bajista · '+bearishVotes+'/3 observaciones':'Lectura mixta · sin mayoría clara');
+  var trafficTitle=isSideways?'Sesgo poco definido · posible lateralidad':(direction==='Alcista'?'Lectura alcista · '+votes+'/3 observaciones':(direction==='Bajista'?'Lectura bajista · '+bearishVotes+'/3 observaciones':'Lectura mixta · sin mayoría clara'));
   var trafficNote='Coinciden '+agreementCount+' de 3 observaciones direccionales (EMA, MACD y última vela). El RSI se usa como contexto y no como voto.';
   if(isSideways)trafficNote+=' La separación de las medias es pequeña frente al rango reciente; puede tratarse de un tramo lateral.';
   el('visualEma').textContent=rising?'Sesgo ascendente':'Sesgo descendente';
@@ -383,7 +383,7 @@ async function update(){
   el('visualCandleNote').textContent='Cierre '+(candleUp?'sobre':'bajo')+' la apertura';
   el('trafficLight').setAttribute('data-state',trafficState);
   el('trafficTitle').textContent=trafficTitle;el('trafficNote').textContent=trafficNote;
-  el('visualAgreement').textContent=direction==='Mixta'?'Sin dirección dominante clara':'Coincidencia '+direction.toLowerCase()+' en la mayoría de observaciones';
+  el('visualAgreement').textContent=isSideways?'Posible tramo lateral; el sesgo no es concluyente':(direction==='Mixta'?'Sin dirección dominante clara':'Coincidencia '+direction.toLowerCase()+' en la mayoría de observaciones');
   el('visualSummary').textContent='Resumen descriptivo: '+votes+' observaciones alcistas y '+bearishVotes+' bajistas entre EMA, MACD y última vela. RSI '+rsi.toFixed(1)+' como contexto adicional. No es una probabilidad ni una indicación para operar.';
   el('visualRsi').textContent='RSI '+rsi.toFixed(1)+' · '+momentum;
   el('visualRsiNote').textContent=rsi>=70?'Impulso elevado en la muestra; no implica giro inmediato.':(rsi<=30?'Impulso débil en la muestra; no implica rebote inmediato.':'Zona intermedia en la muestra.');
@@ -392,7 +392,7 @@ async function update(){
   summary+='El RSI se encuentra en zona '+momentum.toLowerCase()+'. ';
   summary+=(votes===3?'Las tres observaciones direccionales coinciden al alza.':(bearishVotes===3?'Las tres observaciones direccionales coinciden a la baja.':'Hay lecturas que no coinciden plenamente. '));
   summary+='La vela reciente se clasifica como '+pattern.toLowerCase()+'. Es una descripción de los datos recibidos, no una predicción.';
-  el('analysisTitle').textContent=isSideways?'Mercado lateral o poco definido':(agreementLabel(votes,bearishVotes));
+  el('analysisTitle').textContent=isSideways?'Sesgo poco definido · posible lateralidad':(agreementLabel(votes,bearishVotes));
   el('analysisText').textContent=summary;
 
   el('marketState').textContent=marketState;
@@ -405,8 +405,8 @@ async function update(){
   el('emaSlopeNote').textContent=slopeConfirms?'La pendiente acompaña la relación EMA 20/50.':'La pendiente no confirma claramente la relación entre medias.';
   el('macdMomentumState').textContent=histogram>0?'Impulso positivo':(histogram<0?'Impulso negativo':'Impulso neutro');
   el('macdMomentumNote').textContent='Diferencia MACD-señal: '+histogram.toFixed(6)+'.';
-  el('readingConclusion').textContent=isSideways?'Conclusión: contexto lateral o poco definido':(direction==='Mixta'?'Conclusión: lecturas contradictorias':'Conclusión: sesgo '+direction.toLowerCase()+' en esta muestra');
-  el('readingConclusionText').textContent='Fuerza '+strength.toLowerCase()+'. '+(slopeConfirms?'La pendiente de EMA 20 acompaña la relación de medias.':'La pendiente de EMA 20 no aporta una confirmación clara. ')+'El RSI está '+momentum.toLowerCase()+' y debe leerse por separado.';
+  el('readingConclusion').textContent=isSideways?'Conclusión: sesgo poco definido; posible lateralidad':(direction==='Mixta'?'Conclusión: lecturas contradictorias':'Conclusión: sesgo '+direction.toLowerCase()+' en esta muestra');
+  el('readingConclusionText').textContent='Coinciden '+agreementCount+' de 3 observaciones direccionales; la última vela es '+(candleUp?'alcista':'bajista')+'. Fuerza '+strength.toLowerCase()+'. '+(isSideways?'La separación de las medias es pequeña frente al rango reciente, por eso el sesgo no es concluyente. ':(slopeConfirms?'La pendiente de EMA 20 acompaña la relación de medias. ':'La pendiente de EMA 20 no aporta una confirmación clara. '))+'El RSI está '+momentum.toLowerCase()+' y debe leerse por separado.';
   el('readingChecklist').textContent=(last.complete?'La última vela recibida figura como cerrada. ':'La última vela está en formación: espera a que cierre para comparar. ')+(Math.abs(histogram)<0.0000001?'El histograma MACD está muy cerca de cero. ':'')+'Verifica precio y hora en Pocket Option; si hay diferencias o datos retrasados, no saques conclusiones apresuradas.';
   saveSnapshot({
    symbol:symbol,tf:tf,trend:rising?'Sesgo ascendente':'Sesgo descendente',
