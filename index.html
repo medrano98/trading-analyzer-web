@@ -86,6 +86,20 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
  <div class="item" style="margin-top:9px"><b>Seguimiento de estimaciones</b><p id="forecastStats">Aún no hay estimaciones evaluadas. Se comparará cada lectura con la siguiente vela cerrada recibida.</p></div>
  <p style="font-size:10px;margin:9px 0 0">Reglas educativas: EMA20, pendiente de 3 velas, RSI14, ATR14 y proporción de mechas. La lógica solicitada está pensada para M5; confirma que M5 esté seleccionado. No calcula probabilidades ni emite una garantía de dirección.</p>
 </div>
+
+<div class="confluence" id="rejectionModePanel" style="margin-top:14px">
+ <div class="head"><h2>Modo Rechazo M1 · observación a 30 segundos</h2><span style="font-size:10px;color:#91a2bb">Solo análisis, sin ejecutar operaciones</span></div>
+ <p style="font-size:11px">Este modo observa la vela M1 en formación cerca del segundo 30. Necesita que OTCFeed entregue la vela actual incompleta; si el proveedor solo entrega velas cerradas, mostrará que no hay datos intravela.</p>
+ <div class="indicators">
+  <div class="metric"><small>Estado de la vela M1</small><b id="rejectFeedState">Comprobando…</b><span id="rejectElapsed">Tiempo transcurrido: —</span></div>
+  <div class="metric"><small>Rango actual / ATR14</small><b id="rejectRange">—</b><span id="rejectRangeNote">Tamaño de vela en formación</span></div>
+  <div class="metric"><small>Mecha superior</small><b id="rejectUpper">—</b><span>Porcentaje del rango actual</span></div>
+  <div class="metric"><small>Mecha inferior</small><b id="rejectLower">—</b><span>Porcentaje del rango actual</span></div>
+ </div>
+ <div class="traffic-light" id="rejectLight" data-state="yellow"><span class="traffic-lamp" aria-hidden="true"></span><div><strong id="rejectTitle">Esperando datos intravela</strong><p id="rejectText">No se ha confirmado que OTCFeed proporcione la vela M1 en formación.</p></div></div>
+ <p style="font-size:10px;margin:9px 0 0">Criterio experimental inicial: observar entre los segundos 25 y 40, rango mínimo de 0.8 × ATR14 y mecha dominante de al menos 45% del rango. Estos umbrales son configurables y no constituyen una señal validada ni una probabilidad.</p>
+</div>
+
 <div class="section"><h2>Panel de análisis educativo</h2><span>Resumen automático</span></div>
 <div class="state"><strong id="analysisTitle">Lectura conjunta</strong><p id="analysisText">Esperando los cálculos de los indicadores…</p></div>
 <div class="indicators">
@@ -151,7 +165,7 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
 <script>
 (function(){
 'use strict';
-var symbol='AUD/USD OTC',tf='1M',series=[];
+var symbol='AUD/USD OTC',tf='1M',series=[],formingCandle=null;
 function el(id){return document.getElementById(id)}
 async function makeSeries(){
  var match=symbol.match(/^([A-Z]{3})\/([A-Z]{3}) OTC$/);
@@ -179,6 +193,8 @@ async function makeSeries(){
    Number.isFinite(Number(c.time));
  });
  var completed=raw.filter(function(c){return c.complete!==false;});
+ var incomplete=raw.filter(function(c){return c.complete===false;});
+ formingCandle=incomplete.length?incomplete.sort(function(a,b){return a.time-b.time})[incomplete.length-1]:null;
  var chosen=completed;
  if(chosen.length<50) throw new Error('OTCFeed devolvió solo '+chosen.length+' velas cerradas. Se necesitan al menos 50; no se usarán velas en formación.');
  series=chosen.map(function(c){
@@ -378,6 +394,65 @@ function showNextCandleEstimate(lastClosed,ema20Value,emaSlope,rsi,atr,high30,lo
  return {direction:direction,reason:reason};
 }
 
+function updateRejectionMode(){
+ var state=el('rejectLight');
+ if(tf!=='1M'){
+  el('rejectFeedState').textContent='Selecciona M1';
+  el('rejectElapsed').textContent='Tiempo transcurrido: —';
+  el('rejectRange').textContent='—';el('rejectUpper').textContent='—';el('rejectLower').textContent='—';
+  state.setAttribute('data-state','yellow');
+  el('rejectTitle').textContent='Modo disponible en M1';
+  el('rejectText').textContent='Cambia el gráfico a 1M para estudiar el rechazo de 30 segundos.';
+  return;
+ }
+ if(!formingCandle){
+  el('rejectFeedState').textContent='Sin vela en formación';
+  el('rejectElapsed').textContent='OTCFeed no entregó una vela con complete=false.';
+  el('rejectRange').textContent='—';el('rejectUpper').textContent='—';el('rejectLower').textContent='—';
+  state.setAttribute('data-state','yellow');
+  el('rejectTitle').textContent='Segundo 30 no disponible';
+  el('rejectText').textContent='La conexión actual solo está proporcionando velas cerradas. No es posible medir el tamaño ni las mechas intravela con estos datos.';
+  return;
+ }
+ var c=formingCandle;
+ var elapsed=Math.max(0,Math.floor(Date.now()/1000)-Number(c.time));
+ var range=Math.max(0,Number(c.high)-Number(c.low));
+ var bodyTop=Math.max(Number(c.open),Number(c.close));
+ var bodyBottom=Math.min(Number(c.open),Number(c.close));
+ var upper=range>0?(Number(c.high)-bodyTop)/range:0;
+ var lower=range>0?(bodyBottom-Number(c.low))/range:0;
+ var atr=calcAtr(series,14);
+ var ratio=atr>0?range/atr:0;
+ el('rejectFeedState').textContent='Vela M1 en formación';
+ el('rejectElapsed').textContent='Tiempo transcurrido estimado: '+elapsed+' s';
+ el('rejectRange').textContent=ratio.toFixed(2)+' × ATR';
+ el('rejectRangeNote').textContent='Rango '+fmt(range)+' · ATR14 '+fmt(atr);
+ el('rejectUpper').textContent=(upper*100).toFixed(1)+'%';
+ el('rejectLower').textContent=(lower*100).toFixed(1)+'%';
+ state.setAttribute('data-state','yellow');
+ if(elapsed<25){
+  el('rejectTitle').textContent='Esperar · antes de la ventana de observación';
+  el('rejectText').textContent='La vela todavía no ha llegado al segundo 25. Observa cómo evoluciona; la forma puede cambiar.';
+ }else if(elapsed>40){
+  el('rejectTitle').textContent='Ventana de observación superada';
+  el('rejectText').textContent='La lectura ya pasó de 40 segundos. Espera la siguiente vela M1 para comparar en el mismo punto.';
+ }else if(ratio<0.8){
+  el('rejectTitle').textContent='Vela corta · esperar';
+  el('rejectText').textContent='El rango actual no alcanza 0.8 × ATR14. Coincide con tu filtro de no observar velas pequeñas.';
+ }else if(lower>=0.45 && lower>upper){
+  state.setAttribute('data-state','green');
+  el('rejectTitle').textContent='Rechazo inferior observado';
+  el('rejectText').textContent='La mecha inferior ocupa al menos 45% del rango y domina la vela. Es una observación intravela, no una confirmación CALL.';
+ }else if(upper>=0.45 && upper>lower){
+  state.setAttribute('data-state','red');
+  el('rejectTitle').textContent='Rechazo superior observado';
+  el('rejectText').textContent='La mecha superior ocupa al menos 45% del rango y domina la vela. Es una observación intravela, no una confirmación PUT.';
+ }else{
+  el('rejectTitle').textContent='Esperar · rechazo no definido';
+  el('rejectText').textContent='La vela tiene tamaño suficiente, pero ninguna mecha domina al menos 45% del rango.';
+ }
+}
+
 async function update(){
  try{
   el('dataStatus').textContent='Consultando OTCFeed…';
@@ -412,6 +487,7 @@ async function update(){
   var emaSlope=e20[e20.length-1]-e20[e20.length-4];
   var forecast=showNextCandleEstimate(lastClosed,e20[e20.length-1],emaSlope,rsi,atr,high30,low30);
   evaluateAndSaveForecast(lastClosed,forecast);
+  updateRejectionMode();
   // Cuatro observaciones descriptivas: EMA, MACD, última vela y RSI.
   // Se muestran como contexto educativo, nunca como orden de operación.
   var bullishVotes=(rising?1:0)+(macdUp?1:0)+(candleUp?1:0)+(rsi>=50?1:0);
@@ -474,6 +550,7 @@ renderHistory();
 initAuth();
 window.addEventListener('resize',draw);
 update();
+setInterval(function(){update()},10000);
 })();
 </script>
 </body>
