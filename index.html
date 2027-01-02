@@ -74,13 +74,17 @@ canvas{display:block;width:100%;height:250px;margin-top:12px;border:1px solid #1
  <div class="head"><h2>Estimación de la siguiente vela</h2><span id="forecastTf" style="font-size:10px;color:#91a2bb">Temporalidad actual</span></div>
  <div class="traffic-light" id="forecastLight" data-state="yellow"><span class="traffic-lamp" aria-hidden="true"></span><div><strong id="forecastTitle">Esperando datos</strong><p id="forecastText">Se analizará la siguiente vela con datos cerrados.</p></div></div>
  <div class="indicators">
-  <div class="metric"><small>EMA 20 / EMA 50</small><b id="forecastEma">—</b><span>Dirección de medias</span></div>
+  <div class="metric"><small>EMA 20 · pendiente</small><b id="forecastEma">—</b><span id="forecastEmaNote">Dirección de medias</span></div>
   <div class="metric"><small>MACD / señal</small><b id="forecastMacd">—</b><span>Impulso reciente</span></div>
-  <div class="metric"><small>Última vela cerrada</small><b id="forecastCandle">—</b><span>Contexto, no confirmación</span></div>
-  <div class="metric"><small>RSI contextual</small><b id="forecastRsi">—</b><span>No decide por sí solo</span></div>
+  <div class="metric"><small>Última vela cerrada</small><b id="forecastCandle">—</b><span id="forecastWicks">Mechas: —</span></div>
+  <div class="metric"><small>RSI 14</small><b id="forecastRsi">—</b><span id="forecastRsiNote">Momentum contextual</span></div>
+  <div class="metric"><small>ATR 14</small><b id="forecastAtr">—</b><span id="forecastAtrNote">Rango medio verdadero</span></div>
+  <div class="metric"><small>Mecha superior / inferior</small><b id="forecastWickRatio">—</b><span id="forecastWickNote">Rechazo de precios</span></div>
+  <div class="metric"><small>Máximo últimas 30</small><b id="forecastHigh30">—</b><span>Zona alta reciente</span></div>
+  <div class="metric"><small>Mínimo últimas 30</small><b id="forecastLow30">—</b><span>Zona baja reciente</span></div>
  </div>
  <div class="item" style="margin-top:9px"><b>Seguimiento de estimaciones</b><p id="forecastStats">Aún no hay estimaciones evaluadas. Se comparará cada lectura con la siguiente vela cerrada recibida.</p></div>
- <p style="font-size:10px;margin:9px 0 0">Estimación educativa, no probabilidad ni señal de entrada. Cambia entre M1 y M5 para estudiar cada temporalidad por separado. Las diferencias o retrasos de OTCFeed pueden afectar la comparación.</p>
+ <p style="font-size:10px;margin:9px 0 0">Estimación educativa con EMA20, RSI14, ATR14, proporción de mechas y extremos de 30 velas; no es probabilidad ni señal de entrada. Cambia entre M1 y M5 para estudiar cada temporalidad por separado. Las diferencias o retrasos de OTCFeed pueden afectar la comparación.</p>
 </div>
 <div class="section"><h2>Panel de análisis educativo</h2><span>Resumen automático</span></div>
 <div class="state"><strong id="analysisTitle">Lectura conjunta</strong><p id="analysisText">Esperando los cálculos de los indicadores…</p></div>
@@ -175,8 +179,8 @@ async function makeSeries(){
    Number.isFinite(Number(c.time));
  });
  var completed=raw.filter(function(c){return c.complete!==false;});
- var chosen=completed.length>=50?completed:raw;
- if(chosen.length<50) throw new Error('OTCFeed devolvió solo '+chosen.length+' velas utilizables. Se necesitan al menos 50 para calcular EMA 50.');
+ var chosen=completed;
+ if(chosen.length<50) throw new Error('OTCFeed devolvió solo '+chosen.length+' velas cerradas. Se necesitan al menos 50; no se usarán velas en formación.');
  series=chosen.map(function(c){
   return {time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),complete:c.complete!==false};
  }).sort(function(a,b){return a.time-b.time;});
@@ -186,7 +190,7 @@ async function makeSeries(){
  el('lastCandleComplete').textContent=latest.complete?'Vela cerrada':'Vela en formación';
  el('lastCandleState').textContent='Último cierre recibido';
  updatePriceComparison();
- el('dataStatus').textContent='OTCFeed · '+series.length+' velas · '+(completed.length>=50?'velas cerradas':'incluye vela en formación');
+ el('dataStatus').textContent='OTCFeed · '+series.length+' velas cerradas';
  el('assetMessage').textContent='Datos recibidos de Pocket Option mediante OTCFeed para '+symbol+'. Verifica precios y horarios contra tu app.';
 }
 function ema(values,period){var k=2/(period+1),out=[],v=values[0];for(var i=0;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
@@ -309,26 +313,53 @@ function saveSnapshot(data){
 var FORECAST_KEY='ta_next_candle_forecasts_v1';
 function readForecasts(){try{return JSON.parse(localStorage.getItem(FORECAST_KEY)||'[]')}catch(_e){return []}}
 function writeForecasts(items){try{localStorage.setItem(FORECAST_KEY,JSON.stringify(items.slice(-100)))}catch(_e){}}
-function renderForecastStats(items){var done=items.filter(function(x){return x.result==='correct'||x.result==='wrong'}),correct=done.filter(function(x){return x.result==='correct'}).length;el('forecastStats').textContent=done.length?('Evaluadas: '+done.length+' · Coincidieron: '+correct+' · No coincidieron: '+(done.length-correct)+'. Esto es un registro descriptivo, no garantiza resultados futuros.'):'Aún no hay estimaciones evaluadas. Se comparará cada lectura con la siguiente vela cerrada recibida.';}
+function renderForecastStats(items){
+ var done=items.filter(function(x){return x.result==='correct'||x.result==='wrong'}),correct=done.filter(function(x){return x.result==='correct'}).length;
+ el('forecastStats').textContent=done.length?('Evaluadas: '+done.length+' · Coincidieron: '+correct+' · No coincidieron: '+(done.length-correct)+'. Dojis y lecturas indecisas no cuentan como acierto/error.'):'Aún no hay estimaciones direccionales evaluadas. Se comparará cada lectura con la siguiente vela cerrada recibida.';
+}
 function evaluateAndSaveForecast(lastClosed,estimate){
  var items=readForecasts(),changed=false;
- items.forEach(function(item){if(item.symbol===symbol&&item.tf===tf&&item.result==='pending'&&lastClosed.time>item.sourceTime){item.result=(lastClosed.close>lastClosed.open&&item.direction==='Alcista')||(lastClosed.close<lastClosed.open&&item.direction==='Bajista')?'correct':'wrong';item.actual=lastClosed.close>lastClosed.open?'Alcista':(lastClosed.close<lastClosed.open?'Bajista':'Doji');item.evaluatedAt=lastClosed.time;changed=true;}});
+ items.forEach(function(item){
+  if(item.symbol===symbol&&item.tf===tf&&item.result==='pending'&&lastClosed.time>item.sourceTime){
+   var actual=lastClosed.close>lastClosed.open?'Alcista':(lastClosed.close<lastClosed.open?'Bajista':'Doji');
+   item.actual=actual;item.evaluatedAt=lastClosed.time;
+   item.result=actual==='Doji'?'neutral':(actual===item.direction?'correct':'wrong');changed=true;
+  }
+ });
  var exists=items.some(function(item){return item.symbol===symbol&&item.tf===tf&&item.sourceTime===lastClosed.time;});
  if(!exists&&estimate.direction!=='Indecisa'){items.push({symbol:symbol,tf:tf,sourceTime:lastClosed.time,direction:estimate.direction,result:'pending'});changed=true;}
  if(changed)writeForecasts(items);renderForecastStats(items);
 }
-function showNextCandleEstimate(lastClosed,rising,macdUp,rsi,support,resistance){
- var candleUp=lastClosed.close>lastClosed.open,candleDown=lastClosed.close<lastClosed.open;
- var votes=(rising?1:-1)+(macdUp?1:-1)+(candleUp?1:(candleDown?-1:0));
- var direction=Math.abs(votes)>=2?(votes>0?'Alcista':'Bajista'):'Indecisa';
+function calcAtr(candles,n){
+ if(candles.length<n+1)return NaN;var sum=0;
+ for(var i=candles.length-n;i<candles.length;i++){var c=candles[i],prev=candles[i-1].close;sum+=Math.max(c.high-c.low,Math.abs(c.high-prev),Math.abs(c.low-prev));}
+ return sum/n;
+}
+function showNextCandleEstimate(lastClosed,rising,emaSlopeUp,macdUp,rsi,atr,nearHigh,nearLow,high30,low30){
+ var body=Math.abs(lastClosed.close-lastClosed.open),range=Math.max(lastClosed.high-lastClosed.low,1e-12);
+ var upper=lastClosed.high-Math.max(lastClosed.open,lastClosed.close),lower=Math.min(lastClosed.open,lastClosed.close)-lastClosed.low;
+ var upperRatio=upper/range,lowerRatio=lower/range,bodyRatio=body/range;
+ var wickBias=lowerRatio-upperRatio;
+ var rsiUp=rsi>=52&&rsi<70,rsiDown=rsi<=48&&rsi>30;
+ var votes=(rising?1:-1)+(emaSlopeUp?1:-1)+(macdUp?1:-1)+(rsiUp?1:(rsiDown?-1:0))+(wickBias>0.18?1:(wickBias<-.18?-1:0));
+ var direction=Math.abs(votes)>=3?(votes>0?'Alcista':'Bajista'):'Indecisa';
+ if((direction==='Alcista'&&nearHigh)||(direction==='Bajista'&&nearLow))direction='Indecisa';
  var state=direction==='Alcista'?'green':(direction==='Bajista'?'red':'yellow');
- var span=Math.max(resistance-support,Math.abs(lastClosed.close)*0.00001),nearResistance=(resistance-lastClosed.close)/span<0.12,nearSupport=(lastClosed.close-support)/span<0.12;
- var caution=nearResistance&&direction==='Alcista'?'Precaución: precio cerca de resistencia estimada.':(nearSupport&&direction==='Bajista'?'Precaución: precio cerca de soporte estimado.':'La zona de soporte/resistencia no confirma el movimiento.');
- el('forecastTf').textContent='Temporalidad analizada: '+tf;
+ el('forecastTf').textContent='Temporalidad analizada: '+tf+' · solo velas cerradas';
  el('forecastLight').setAttribute('data-state',state);
  el('forecastTitle').textContent=direction==='Indecisa'?'Indecisa · sin sesgo claro':'Posible dirección '+direction.toLowerCase();
- el('forecastText').textContent=(direction==='Indecisa'?'Las observaciones no coinciden lo suficiente.':('EMA, MACD y última vela muestran un sesgo '+direction.toLowerCase()+'.'))+' '+caution+' No permite saber cómo cerrará la próxima vela.';
- el('forecastEma').textContent=rising?'Alcista':'Bajista';el('forecastMacd').textContent=macdUp?'Sobre señal':'Bajo señal';el('forecastCandle').textContent=candleUp?'Alcista':(candleDown?'Bajista':'Doji');el('forecastRsi').textContent=rsi.toFixed(1);
+ var warnings=[];if(nearHigh)warnings.push('cerca del máximo de 30 velas');if(nearLow)warnings.push('cerca del mínimo de 30 velas');if(bodyRatio<0.12)warnings.push('cuerpo pequeño / posible doji');
+ el('forecastText').textContent=(direction==='Indecisa'?'Las variables no coinciden con suficiente fuerza.':'Contexto combinado de EMA, MACD, RSI y mechas con sesgo '+direction.toLowerCase()+'.')+(warnings.length?' Precaución: '+warnings.join(', ')+'.':'')+' Es una clasificación descriptiva, no una probabilidad ni una señal.';
+ el('forecastEma').textContent=rising?'EMA20 sobre EMA50':'EMA20 bajo EMA50';
+ el('forecastEmaNote').textContent='Pendiente EMA20: '+(emaSlopeUp?'ascendente':'descendente');
+ el('forecastMacd').textContent=macdUp?'Sobre señal':'Bajo señal';
+ el('forecastCandle').textContent=lastClosed.close>lastClosed.open?'Alcista':(lastClosed.close<lastClosed.open?'Bajista':'Doji');
+ el('forecastWicks').textContent='Sup. '+(upperRatio*100).toFixed(0)+'% · Inf. '+(lowerRatio*100).toFixed(0)+'%';
+ el('forecastRsi').textContent=rsi.toFixed(1);el('forecastRsiNote').textContent=rsi>=70?'Zona alta':(rsi<=30?'Zona baja':(rsi>=50?'Sobre 50':'Bajo 50'));
+ el('forecastAtr').textContent=fmt(atr);el('forecastAtrNote').textContent='ATR(14) · '+(atr/Math.max(lastClosed.close,1e-12)*100).toFixed(3)+'% del precio';
+ el('forecastWickRatio').textContent='Sup '+(upperRatio*100).toFixed(0)+'% / Inf '+(lowerRatio*100).toFixed(0)+'%';
+ el('forecastWickNote').textContent=wickBias>0.18?'Mayor mecha inferior':(wickBias<-.18?'Mayor mecha superior':'Mechas equilibradas');
+ el('forecastHigh30').textContent=fmt(estimate.high30);el('forecastLow30').textContent=fmt(estimate.low30);
  return {direction:direction};
 }
 
@@ -344,6 +375,8 @@ async function update(){
   var rising=e20[e20.length-1]>e50[e50.length-1];el('trendTitle').textContent=(rising?'Sesgo ascendente':'Sesgo descendente')+' · lectura didáctica';
   el('trendText').textContent='En las velas recibidas, la EMA 20 está '+(rising?'por encima':'por debajo')+' de la EMA 50. Es una observación de la muestra, no una señal ni una predicción.';
   var last=series[series.length-1],prev=series[series.length-2];
+  var atr=calcAtr(series,14),emaSlopeUp=e20[e20.length-1]>e20[e20.length-6],high30=Math.max.apply(null,tail.map(function(v){return v.high})),low30=Math.min.apply(null,tail.map(function(v){return v.low}));
+  var nearHigh=(high30-last.close)/Math.max(high30-low30,atr,1e-12)<0.12,nearLow=(last.close-low30)/Math.max(high30-low30,atr,1e-12)<0.12;
   var body=Math.abs(last.close-last.open),range=Math.max(last.high-last.low,0.000000001);
   var upper=last.high-Math.max(last.open,last.close),lower=Math.min(last.open,last.close)-last.low;
   var pattern='Vela común',patternNote='No destaca un patrón simple en la última vela.';
@@ -360,7 +393,7 @@ async function update(){
   var candleUp=last.close>=last.open;
   var closedCandles=series.filter(function(v){return v.complete;});
   var lastClosed=closedCandles.length?closedCandles[closedCandles.length-1]:last;
-  var forecast=showNextCandleEstimate(lastClosed,rising,macdUp,rsi,support,resistance);
+  var forecast=showNextCandleEstimate(lastClosed,rising,emaSlopeUp,macdUp,rsi,atr,nearHigh,nearLow,high30,low30);
   evaluateAndSaveForecast(lastClosed,forecast);
   // Cuatro observaciones descriptivas: EMA, MACD, última vela y RSI.
   // Se muestran como contexto educativo, nunca como orden de operación.
